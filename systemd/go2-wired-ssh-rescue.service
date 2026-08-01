@@ -1,0 +1,18 @@
+[Unit]
+Description=Go2 wired SSH address rescue
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=simple
+Environment=GO2_WIRED_MAC=4c:bb:47:ab:e4:c2
+Environment="GO2_WIRED_IPS=192.168.123.18/24 192.168.1.5/24 192.168.144.100/24"
+Environment=GO2_WIRED_RESCUE_INTERVAL=5
+ExecStart=/home/unitree/go2_fastlio_ws/scripts/go2_wired_ssh_rescue.sh
+Restart=always
+RestartSec=2
+StandardOutput=append:/tmp/go2_wired_ssh_rescue.log
+StandardError=append:/tmp/go2_wired_ssh_rescue.log
+
+[Install]
+WantedBy=multi-user.target

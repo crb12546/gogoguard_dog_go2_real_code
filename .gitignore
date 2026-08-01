@@ -1,0 +1,17 @@
+# 运行时产物(systemd/脚本自动创建)
+patrol_logs/
+maps/
+bags/
+log/
+build/
+install/
+# 编译中间产物
+*.o
+*.pyc
+__pycache__/
+.DS_Store
+# 历史备份(基线不保留,如需查阅见只读快照)
+*.bak
+*.bak_*
+*.before_*
+backups/
