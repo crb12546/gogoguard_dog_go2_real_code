@@ -14,7 +14,8 @@ if [ -n "$SOURCE_OVERRIDE" ]; then
   GO2_CAMERA_SOURCE=$SOURCE_OVERRIDE
 fi
 
-CAMERA_SOURCE=${GO2_CAMERA_SOURCE:-z1pro}
+# 同 go2_camera_capture.sh:默认值改为在役相机(仅 camera.env 丢失时生效)
+CAMERA_SOURCE=${GO2_CAMERA_SOURCE:-unitree_builtin}
 PRESET=${1:-probe}
 case "$CAMERA_SOURCE" in
   z1pro|z1|z-1pro)

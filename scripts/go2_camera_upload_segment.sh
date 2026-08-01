@@ -41,7 +41,8 @@ fi
 end_time=$(date '+%Y-%m-%d %H:%M:%S')
 name=$(basename "$video_file")
 size=$(stat -c '%s' "$video_file")
-source_name=${GO2_CAMERA_SOURCE:-z1pro}
+# 同上:默认值改为在役相机(仅 camera.env 丢失时生效)
+source_name=${GO2_CAMERA_SOURCE:-unitree_builtin}
 
 echo "video_file=$video_file"
 echo "robotId=$ROBOT_ID"

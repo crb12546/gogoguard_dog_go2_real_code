@@ -14,7 +14,10 @@ if [ -n "$SOURCE_OVERRIDE" ]; then
   GO2_CAMERA_SOURCE=$SOURCE_OVERRIDE
 fi
 
-CAMERA_SOURCE=${GO2_CAMERA_SOURCE:-z1pro}
+# 回落顺序:显式 GO2_CAMERA_SOURCE > config/camera.env > 此默认值。
+# 默认值由 z1pro 改为 unitree_builtin:仅当 camera.env 丢失时生效,
+# 此时回落到实际在役的相机比回落到当前不在货的 z1pro 更安全。
+CAMERA_SOURCE=${GO2_CAMERA_SOURCE:-unitree_builtin}
 case "$CAMERA_SOURCE" in
   unitree|builtin|go2)
     CAMERA_SOURCE=unitree_builtin
