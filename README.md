@@ -3,52 +3,85 @@
 Unitree Go2 EDU 四足巡检狗背板(Jetson Orin NX / Ubuntu 20.04 / ROS2 Foxy)的源码基线。
 Livox MID-360 + FAST-LIO 激光 SLAM 定位;人工录 CSV 路线 → 自动巡线;接 llyj SaaS 云端。
 
+**代码已在真机上验证**:2026-08-01 在 Go2 U2 编译 **9/9 包通过,0 错误**,完整性自检 0 断裂。
+
 ---
 
-## 想读懂这套系统,从这里开始
+# 📖 从这里开始读
 
-### 👉 [`docs/baseline/12_one_line_walkthrough.md`](docs/baseline/12_one_line_walkthrough.md)
+### 1️⃣ [`docs/baseline/16_current_problems_and_plan.md`](docs/baseline/16_current_problems_and_plan.md) ← **先读这篇**
 
-**一条线走完整个系统**,细到 file:line。
-从"你想让狗走一条固定路线"一句话出发,每一步都是上一步逼出来的:
+**现状 · 问题 · 改法。** 先总后细:
+
+- **第一部分「总的」**(5 分钟)—— 系统在干什么、整体什么状态、四条总问题、打算怎么改
+- **第二部分「细的」**—— 13 个子系统,每段一个完整故事:
+  **有什么 → 怎么起作用 → 为什么需要 → 现在怎么做 → 问题在哪 → 改成什么**
+
+每段的问题分两类,**别混**:
+- 🔧 **结构问题** = 代码位置不对 → **本轮改造解决**
+- 🎯 **设计问题** = 逻辑本身有缺陷 → **本轮不碰,属于下一步的新功能**
+
+### 2️⃣ [`docs/baseline/12_one_line_walkthrough.md`](docs/baseline/12_one_line_walkthrough.md)
+
+**一条线走完整个系统**,细到 file:line。**不需要会读代码** ——
+每段代码前先白话讲清楚,后面逐行解释,再说这个数字为什么是这个数。
 
 ```
-⓪ 五条常驻循环 → ① 录制 → ② 定位 → ③ 扶正 → ④ 路线对齐
+⓪ 四条常驻循环 → ① 录制 → ② 定位 → ③ 扶正(两个IMU) → ④ 路线对齐
    → ⑤ 算法(331行) → ⑥ 外壳(1259行) → ⑦ 安全 → ⑧ 搬运+刹车
    → ⑨ 编排(57步) → ⑩ 云端 → ⑪ 观测 → ⑫ 监督 → ⑬ 证据
 ```
 
 外加五条分支(录制链 / 相机链 / 上传链 / 救援链 / 离线建图)。
 
-### 👉 [`docs/baseline/13_file_accounting.md`](docs/baseline/13_file_accounting.md)
+### 3️⃣ [`docs/baseline/14_dog_verification.md`](docs/baseline/14_dog_verification.md)
 
-**213 个团队文件逐个归位** —— 上面那条线装得下多少代码。
-**56 个在线上,18 个够不着**(零引用 / 悬空链 / 编译了没人跑),逐个点名。
+**真机核验记录(2026-08-01)** —— 哪些结论被真狗推翻。
 
 ---
 
-## 完整文档索引
+## 完整索引
 
-见 [`docs/baseline/00_README.md`](docs/baseline/00_README.md)。
+| 文件 | 内容 | 什么时候读 |
+|---|---|---|
+| **`16_current_problems_and_plan.md`** ★★★ | **现状·问题·改法** | **入口,先读** |
+| **`12_one_line_walkthrough.md`** ★★ | 一条线走完整个系统 | 想搞懂怎么流转 |
+| **`14_dog_verification.md`** ★★ | 真机核验记录 | 想知道哪些结论被推翻 |
+| **`13_file_accounting.md`** ★★ | 213 文件全量归位 | 想查某个文件在哪 |
+| **`15_refactor_plan.md`** ★★ | 改造执行细节 + 6 个自我证伪反例 | 开工前读 |
+| `01_terms.md` | 术语表 | 按需 |
+| `02_flow_timeline.md` | 端到端时序(57 步启动链) | 按需 |
+| `03_dataflow.md` | 数据流:一帧点云 → 一个 UDP 包 | 按需 |
+| `04_state_and_gates.md` | 状态与门控(7 个共享状态文件) | 按需 |
+| `05_dependencies.md` | 组件依赖图 | 按需 |
+| `06_invariants.md` ★ | 不变量 —— 改造时不能破坏的约束 | 开工前读 |
+| `07_design_intent.md` ★ | 设计意图 —— 哪些"看似 bug"实为有意 | 开工前读 |
+| `08_component_inventory.md` | 组件清单 | 按需 |
+| `09_measured_baseline.md` | 实测基线数值 | 按需 |
+| `10_open_questions.md` | 未解清单 | 按需 |
+| `11_prepared_not_deployed.md` ★ | 已备好、未部署的下一代定位方案 | 按需 |
 
-| 文件 | 内容 |
-|---|---|
-| **`12_one_line_walkthrough.md`** ★★ | **一条线走完整个系统** —— 入口 |
-| **`13_file_accounting.md`** ★★ | **213 文件全量归位** |
-| `01_terms.md` | 术语表 |
-| `02_flow_timeline.md` | 端到端时序(57 步启动链) |
-| `03_dataflow.md` | 数据流:一帧点云 → 一个 UDP 包 |
-| `04_state_and_gates.md` | 状态与门控(7 个共享状态文件) |
-| `05_dependencies.md` | 组件依赖图 |
-| `06_invariants.md` ★ | 不变量 —— 改造时不能破坏的约束 |
-| `07_design_intent.md` ★ | 设计意图 —— 哪些"看似 bug"实为有意 |
-| `08_component_inventory.md` | 组件清单(不下删除结论) |
-| `09_measured_baseline.md` | 实测基线数值 |
-| `10_open_questions.md` | 未解清单 |
-| `11_prepared_not_deployed.md` ★ | 已备好、未部署的下一代定位方案 |
+> ⚠️ **两套基准并存,别混**
+> - `01`–`11` = 2026-07-27 整机快照(**删代码之前**)
+> - `12`–`16` = 本仓库当前状态(**删完之后**)
+>
+> `01`–`11` **没有写错**,它们记录的是那个时间点的真实状态。
+> 但里面描述的一些组件(4G 治理整套、legacy 命令桥等)**现在已从仓库删除**。
+>
+> 另外 `01`–`11` 引用的 `go2_saas_agent.py` **行号已漂移**(3630 → 3633 行):
+> `1–52` 不用调 · `53–480` **+3** · **`481–3184` +5**(绝大多数在此段) · `3186` 之后 +3。
+> **每篇顶部都有这个换算表**,不用记。
 
-> ⚠️ **基准不同**:`01–11` 基于 2026-07-27 整机快照(删除前);
-> `12–13` 基于本仓库 `8b3d789`(删除后)。行号以各自声明为准。
+---
+
+## 四步计划走到哪了
+
+```
+① 详细解析背板程序          ✅ 完成(docs/baseline/ 17 篇)
+② 删掉肯定用不上的          ✅ 完成(真机编译 9/9 通过验证)
+③ 分析代码,给改造方案      ✅ 完成(16 篇 = 主交付,15 篇 = 执行细节)
+④ 改造狗                    ⏳ 待用户确认方向后开始
+```
 
 ---
 
@@ -57,7 +90,7 @@ Livox MID-360 + FAST-LIO 激光 SLAM 定位;人工录 CSV 路线 → 自动巡�
 见 [`PROVENANCE.md`](PROVENANCE.md)。要点:
 
 - 源自 2026-07-27 从 Go2 U2 整机抓取的只读快照(88,334 文件 SHA-256 全验)
-- **不含编译产物**,部署前必须 `colcon build`
+- **不含编译产物**,部署前必须 `colcon build`(真机实测 5 分 38 秒)
 - 另需:云端凭证 `~/.config/go2_saas.env`、基准地图 `maps/console/xbf.pcd`
 
 ## 删除后自检
@@ -66,19 +99,32 @@ Livox MID-360 + FAST-LIO 激光 SLAM 定位;人工录 CSV 路线 → 自动巡�
 python3 tools/check_integrity.py
 ```
 6 项检查:Python import / setup.py 入口 / saas 脚本引用 / shell 引用 /
-CMakeLists 源文件 / 测试 import。
+CMakeLists 源文件 / 测试 import。**真机实测 0 断裂。**
 
 ---
 
-## 三件必须知道的事(均已 file:line 实证)
+## 五件必须知道的事(均已实证)
 
 **① 起点对齐检查是自证的。**
-`go2_saas_agent.py:2772` 先把路线旋转平移到狗身上,`:2777` 再检查转完的那份 ——
-两处指向同一个文件。**狗摆歪 1° 这件事,链路上没有任何环节能发现**(@436m = 7.61m)。
+`go2_saas_agent.py:2772` 先把路线旋转平移到狗身上,`:2777` 再检查转完的那份 —— 两处指向同一个文件。
 
-**② nav2 / AMCL / slam_toolbox 五份配置零引用。**
-配置放好了,没有一行代码读过它们。不是"改改就能用",是从来没接上过。
+真机数据坐实:同一次巡检,`route_original` 起点 `(6.736, −6.469)` → `route_runtime` `(−0.002, −0.038)` →
+`route_horizontal` `(0, 0)`。**1277 个路点整体搬到狗脚下**,那道检查量到的差距只有 3.8 厘米。
+
+**狗摆歪 1° 这件事,链路上没有任何环节能发现**(@436m = 7.61m)。
+
+**② nav2 / AMCL / slam_toolbox 配置零引用,而且比想的更彻底。**
+5 份 yaml 没有一行代码读过,**而且 `slam_toolbox` 和 `nav2_bringup` 在狗上根本没装**。
+不是"改改就能用",是从来没接上过。
 
 **③ 全系统只有"停"有冗余。**
 两条看门狗 + 两把刹车(其中 `go2_sdk2_motion_probe` 绕过 ROS 直连 SDK)。
-定位、路线、朝向,全是单点。
+**位置来源只有 FAST-LIO 一个、路线对齐只有一种、朝向锁完就冻** —— 全是单点。
+
+**④ 雷达驱动比 SLAM 算法本体贵 5.4 倍。**
+真机实测:`livox_ros_driver2_node` **1.128 核** vs `fastlio_mapping` **0.210 核**。
+稳态第一大 CPU 开销,而且它的配置在我们手里。
+
+**⑤ 雷达和 FAST-LIO 不是开机自启。**
+开机只有 4 个服务(命令/视频/补传/有线SSH救援)。雷达+定位是收到巡检命令后才拉起的。
+仓库里有 `deploy/systemd_user/go2-fastlio-base.service` 这个文件,但**狗上从未安装**。
