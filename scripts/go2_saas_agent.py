@@ -50,7 +50,10 @@ MEDIA_TIMESTAMP_RE = re.compile(r"(?:^|[_-])(?P<date>\d{8})[_-]\d{6}")
 GOTO_COMMANDS = set(["move", "walk", "go", "goto", "navigate"])
 START_PATROL_COMMANDS = set(["start_patrol", "patrol_start", "follow_route", "start_route", "auto_patrol", "auto_inspection"])
 STOP_PATROL_COMMANDS = set(["stop_patrol", "patrol_stop", "stop_route"])
-SAFE_COMMANDS = set(["ping", "noop", "status", "start_base", "stop_base", "camera_start_loop", "camera_stop_loop"])
+# camera_start_loop / camera_stop_loop 已移除:二者操作 /tmp/z1pro_video_loop.sh,
+# 而该文件全仓无任何脚本生成;真正的视频门控是 patrol_logs/run/patrol_video.active。
+# 保留会误导运维:云端点击后返回 CAMERA_LOOP_STOPPED,实际什么也没发生。
+SAFE_COMMANDS = set(["ping", "noop", "status", "start_base", "stop_base"])
 
 ROUTE_NAME_RE = re.compile(r"^[A-Za-z0-9_\-]{1,80}(\.csv)?$")
 PATROL_ROSBAG_TOPICS = (
@@ -478,7 +481,9 @@ def process_status():
         "safe": r"unitree_safe_cmd_node",
         "follower": r"waypoint_follower",
         "pcd": r"go2map_capture",
-        "camera_loop": r"z1pro_video_loop\.sh",
+        # 原为 r"z1pro_video_loop\.sh" —— 该进程全仓无人生成,此项恒为 False,
+        # 实际靠下面的 PATROL_VIDEO_ACTIVE_FILE 兜底。改为探测真实取流进程。
+        "camera_loop": r"go2_builtin_camera_capture|z1pro_capture\.sh|gst-launch-1\.0",
     }
     status = {key: bool(re.search(pattern, out)) for key, pattern in checks.items()}
     # The systemd video worker remains alive while idle.  Report recording only
@@ -3182,8 +3187,6 @@ def run_safe_command(action, params, execute_safe=False):
     mapping = {
         "start_base": start_base_command(),
         "stop_base": "bash %s/scripts/base_stop.sh >/dev/null 2>&1 || true; echo STOPPED" % WS,
-        "camera_start_loop": "test -x /tmp/z1pro_video_loop.sh && echo CAMERA_LOOP_ALREADY_CONFIGURED || echo CAMERA_LOOP_SCRIPT_MISSING",
-        "camera_stop_loop": "rm -f /tmp/z1pro_video_loop.run; pkill -TERM -f '[z]1pro_video_loop.sh' 2>/dev/null || true; echo CAMERA_LOOP_STOPPED",
     }
     cmd = mapping.get(action)
     if not cmd:
