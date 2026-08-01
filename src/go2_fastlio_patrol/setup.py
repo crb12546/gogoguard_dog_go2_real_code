@@ -21,7 +21,6 @@ setup(
     entry_points={
         'console_scripts': [
             'route_recorder = go2_fastlio_patrol.route_recorder:main',
-            'waypoint_follower = go2_fastlio_patrol.waypoint_follower:main',
             'waypoint_follower_go2_2 = go2_fastlio_patrol.waypoint_follower_go2_2:main',
             'unitree_safe_cmd_node = go2_fastlio_patrol.unitree_safe_cmd_node:main',
         ],
