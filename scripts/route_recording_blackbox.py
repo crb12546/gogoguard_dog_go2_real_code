@@ -816,14 +816,14 @@ def summarize_fastlio_health(path):
     failed_lines = [
         line
         for line in text.splitlines()
-        if re.search(r"FAST_LIO_HEALTH.*FAILED", line)
+        if re.search(r"\[FAST_LIO_HEALTH\]\s+rejecting Livox frame", line)
     ]
     permanent_lines = [
         line
         for line in text.splitlines()
         if re.search(
-            r"odometry output is now locked|"
-            r"odometry output is locked until base restart",
+            r"odometry is paused until a valid current frame"
+            r"|FAST_LIO_RECOVERY:\s+waiting for a scan",
             line,
             flags=re.IGNORECASE,
         )

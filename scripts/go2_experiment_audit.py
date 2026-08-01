@@ -1296,12 +1296,21 @@ def log_timing_audit(run_dir, start_time, end_time):
         (
             "fastlio_health_failed",
             "base_logs/fast_lio.log",
-            r"FAST_LIO_HEALTH.*FAILED",
+            # laserMapping.cpp:397 实际输出 "[FAST_LIO_HEALTH] rejecting Livox frame N/3: ..."
+            # 原模式 r"FAST_LIO_HEALTH.*FAILED" 中的 FAILED 字样在 C++ 侧【不存在】,永不匹配,
+            # 导致本项恒为 0、error 分支永不可达。改为匹配真实输出。
+            r"\[FAST_LIO_HEALTH\]\s+rejecting Livox frame",
         ),
         (
             "fastlio_permanent_lock",
             "base_logs/fast_lio.log",
-            r"odometry output is (?:now )?locked",
+            # 全 src/ 中【不存在】 "odometry output is locked" 这一串。
+            # laserMapping.cpp:412 的真实输出是
+            #   "[FAST_LIO_RECOVERY] invalid Livox frames were discarded;
+            #    odometry is paused until a valid current frame arrives"
+            # :1261 另有 "FAST_LIO_RECOVERY: waiting for a scan with ..."
+            r"odometry is paused until a valid current frame"
+            r"|FAST_LIO_RECOVERY:\s+waiting for a scan",
         ),
     ):
         try:
