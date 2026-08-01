@@ -23,9 +23,7 @@ setup(
             'route_recorder = go2_fastlio_patrol.route_recorder:main',
             'waypoint_follower = go2_fastlio_patrol.waypoint_follower:main',
             'waypoint_follower_go2_2 = go2_fastlio_patrol.waypoint_follower_go2_2:main',
-            'unitree_cmd_node = go2_fastlio_patrol.unitree_cmd_node:main',
             'unitree_safe_cmd_node = go2_fastlio_patrol.unitree_safe_cmd_node:main',
-            'unitree_go_safe_cmd_node = go2_fastlio_patrol.unitree_go_safe_cmd_node:main',
         ],
     },
 )
