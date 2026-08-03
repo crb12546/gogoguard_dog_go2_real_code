@@ -46,7 +46,10 @@
             map_en: false                # Patrol does not consume the accumulated /Laser_map cloud.
             scan_publish_en:  true       # false: close all the point cloud output
             dense_publish_en: false      # false: low down the points number in a global-frame point clouds scan.
-            scan_bodyframe_pub_en: true  # true: output the point cloud scans in IMU-body-frame
+            # Deprecated topic /cloud_registered_body is only lidar_imu, not
+            # the Go2 body frame. The active runtime consumes the calibrated
+            # /navigation/cloud_lidar -> /navigation/cloud_body path instead.
+            scan_bodyframe_pub_en: false
 
         pcd_save:
             pcd_save_en: false

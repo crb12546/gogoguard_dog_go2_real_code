@@ -44,8 +44,10 @@ class LdsLidar final : public Lds {
  public:
   static LdsLidar *GetInstance(double publish_freq) {
     printf("LdsLidar *GetInstance\n");
-    static LdsLidar lds_lidar(publish_freq);
-    return &lds_lidar;
+    // The SDK and worker threads have explicit shutdown paths. Keep this
+    // process-level registry out of cross-file static destructor ordering.
+    static LdsLidar* const lds_lidar = new LdsLidar(publish_freq);
+    return lds_lidar;
   }
 
   bool InitLdsLidar(const std::string& path_name);

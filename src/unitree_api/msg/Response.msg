@@ -1,3 +1,3 @@
 ResponseHeader header
 string data
-uint8[] binary
+int8[] binary

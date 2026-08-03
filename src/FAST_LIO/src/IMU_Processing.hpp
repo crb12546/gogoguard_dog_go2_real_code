@@ -48,6 +48,7 @@ class ImuProcess
   void set_acc_bias_cov(const V3D &b_a);
   Eigen::Matrix<double, 12, 12> Q;
   void Process(const MeasureGroup &meas,  esekfom::esekf<state_ikfom, 12, input_ikfom> &kf_state, PointCloudXYZI::Ptr pcl_un_);
+  const V3D &angular_velocity_imu() const { return angvel_last; }
 
   ofstream fout_imu;
   V3D cov_acc;
@@ -190,9 +191,21 @@ void ImuProcess::IMU_init(const MeasureGroup &meas, esekfom::esekf<state_ikfom, 
     N ++;
   }
   state_ikfom init_state = kf_state.get_x();
-  init_state.grav = S2(- mean_acc / mean_acc.norm() * G_m_s2);
-  
-  //state_inout.rot = Eye3d; // Exp(mean_acc.cross(V3D(0, 0, -1 / scale_gravity)));
+  if (!std::isfinite(mean_acc.norm()) || mean_acc.norm() < 1.0e-6)
+  {
+    throw std::runtime_error("FAST-LIO IMU initialization has invalid gravity");
+  }
+  // Define odom as gravity-aligned at LIO initialization. At rest the IMU
+  // measures +g; rotate that measured direction onto odom +Z and keep gravity
+  // fixed at odom -Z. The original implementation left rot=identity and put a
+  // tilted gravity vector into odom, which made every map inherit the physical
+  // MID360 mounting angle and forced unsafe post-hoc PCD/CSV leveling.
+  const Eigen::Quaterniond gravity_alignment =
+      Eigen::Quaterniond::FromTwoVectors(
+          mean_acc.normalized(), V3D::UnitZ());
+  init_state.rot = SO3(gravity_alignment);
+  init_state.grav = S2(V3D(0.0, 0.0, -G_m_s2));
+
   init_state.bg  = mean_gyr;
   init_state.offset_T_L_I = Lidar_T_wrt_IMU;
   init_state.offset_R_L_I = Lidar_R_wrt_IMU;

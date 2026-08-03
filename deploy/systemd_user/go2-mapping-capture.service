@@ -1,0 +1,18 @@
+[Unit]
+Description=GO2 exclusive timestamped LiDAR source for guided field mapping
+After=network-online.target
+Wants=network-online.target
+Conflicts=go2-fastlio-base.service go2-active-map-runtime.service
+Before=go2-fastlio-base.service go2-active-map-runtime.service
+
+[Service]
+Type=simple
+EnvironmentFile=-%h/.config/go2_runtime.env
+ExecStart=/home/unitree/go2_fastlio_ws/scripts/mapping_capture_bringup.sh
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+KillMode=control-group
+
+# This service is deliberately not enabled at boot.  The mapping-host worker
+# starts it only after an operator explicitly requests capture preparation.

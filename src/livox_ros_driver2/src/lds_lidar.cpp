@@ -202,10 +202,15 @@ int LdsLidar::DeInitLdsLidar(void) {
   }
 
   if (lidar_summary_info_.lidar_type & kLivoxLidarType) {
+    // PubHandler owns the SDK point-cloud observer and its processing thread.
+    // Tear both down while the SDK is still alive; its later static destructor
+    // then sees an already-unregistered, already-joined handler.
+    pub_handler().Uninit();
     LivoxLidarSdkUninit();
     printf("Livox Lidar SDK Deinit completely!\n");
   }
 
+  is_initialized_ = false;
   return 0;
 }
 

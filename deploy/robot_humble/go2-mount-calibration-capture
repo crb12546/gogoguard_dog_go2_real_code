@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+readonly configuration="/etc/go2/mount-calibration.env"
+readonly runner="/usr/local/libexec/go2/run_humble_mount_calibration_capture.sh"
+[[ "$(id -u)" = "0" ]] || { echo "root helper required" >&2; exit 77; }
+[[ $# -eq 1 && "$1" =~ ^[a-z0-9][a-z0-9_.-]{0,127}$ ]] || {
+  echo "one safe capture id is required" >&2
+  exit 64
+}
+[[ -f "$configuration" && ! -L "$configuration" ]] || {
+  echo "mount calibration configuration is unavailable" >&2
+  exit 78
+}
+# The file is installed by root, mode 0600, and accepts only simple values.
+set -a
+# shellcheck disable=SC1090
+source "$configuration"
+set +a
+: "${GO2_MOUNT_IMAGE:?}"
+: "${GO2_MOUNT_REPOSITORY:?}"
+: "${GO2_MOUNT_TRIAL_STATE:?}"
+: "${GO2_ROBOT_ID:?}"
+: "${GO2_LIDAR_SENSOR_ID:?}"
+[[ "$GO2_MOUNT_REPOSITORY" = /* && "$GO2_MOUNT_TRIAL_STATE" = /* ]] || exit 78
+[[ "$GO2_MOUNT_IMAGE" =~ ^[A-Za-z0-9][A-Za-z0-9._/:@-]*$ ]] || exit 78
+[[ "$GO2_ROBOT_ID" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || exit 78
+[[ "$GO2_LIDAR_SENSOR_ID" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || exit 78
+exec "$runner" \
+  "$GO2_MOUNT_IMAGE" \
+  "$GO2_MOUNT_REPOSITORY" \
+  "$GO2_MOUNT_TRIAL_STATE" \
+  "$1" \
+  "$GO2_ROBOT_ID" \
+  "$GO2_LIDAR_SENSOR_ID" \
+  45 \
+  PASSIVE_OPERATOR_MOVEMENT_CONFIRMED

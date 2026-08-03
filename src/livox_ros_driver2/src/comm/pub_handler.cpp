@@ -37,8 +37,11 @@ namespace livox_ros {
 std::atomic<bool> PubHandler::is_timestamp_sync_;
 
 PubHandler &pub_handler() {
-  static PubHandler handler;
-  return handler;
+  // The SDK observer is explicitly stopped by Uninit() before SDK teardown.
+  // Keep the wrapper itself process-scoped so cross-translation-unit static
+  // destructor ordering cannot call back into an already-destroyed SDK.
+  static PubHandler* const handler = new PubHandler();
+  return *handler;
 }
 
 void PubHandler::Init() {
