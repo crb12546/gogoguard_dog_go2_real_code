@@ -1,0 +1,17 @@
+[Unit]
+Description=GO2 persistent robot-side mapping recorder for %i
+BindsTo=go2-mapping-capture.service
+After=go2-mapping-capture.service
+Conflicts=go2-fastlio-base.service go2-active-map-runtime.service
+
+[Service]
+Type=simple
+EnvironmentFile=-%h/.config/go2_runtime.env
+ExecStart=/home/unitree/go2_fastlio_ws/scripts/robot_mapping_recording_bringup.sh %i
+KillSignal=SIGINT
+TimeoutStopSec=900
+KillMode=mixed
+Restart=no
+
+# Template instances are started only by the fixed SSH control helper.  They
+# are never enabled at boot and keep recording if the mapping-host link drops.

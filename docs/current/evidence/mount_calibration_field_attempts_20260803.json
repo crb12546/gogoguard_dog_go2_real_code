@@ -1,0 +1,89 @@
+{
+  "schema": "go2.mount_calibration_field_attempts.v1",
+  "createdAt": "2026-08-03T19:53:33+08:00",
+  "robotId": "LLYJ0001",
+  "sensorId": "ARMCP1U0038561",
+  "backupPath": "/Users/mac/Desktop/20260801 真机 Go2 备份/validation/20260803_mount_calibration_fit",
+  "acceptedCaptureCount": 0,
+  "requiredAcceptedCaptureCount": 3,
+  "attempts": [
+    {
+      "captureId": "mount-fit-run-01-20260803",
+      "state": "rejected",
+      "captureSha256": "3da4b60b5a9047de351ff38ea6c5d9645fa482fd6ba613888b1b31242d69a810",
+      "safetyReceiptSha256": "f92bba2ac4c678c9f89c70046ca28b71f7a972792eb504e749af47f21232ef53",
+      "bodySampleCount": 1763,
+      "lidarSampleCount": 864,
+      "forensicFinding": "The recorder began before readiness and chat guidance. The nominal movement window contained about 25 seconds lying down, a stand-up transition, about 15 seconds of useful walking and a trailing static segment. The file is immutable audit evidence and is forbidden from fitting.",
+      "solverFinding": "Three separable OpenCV methods estimated similar rotation, but translation was unstable and holdout translation P95 was about 0.23 m; Daniilidis numerically diverged."
+    },
+    {
+      "captureId": "mount-fit-run-02-20260803",
+      "state": "startup_rejected",
+      "launchLogSha256": "0353482ac2c66547385c7c58f6c2d251b083d536f39d3ac10edb41b22ca753c1",
+      "sealedCaptureCreated": false,
+      "finding": "The first explicit-arming recorder used a callback name that collided with rclpy.Node._set_parameters. The recorder exited before preflight; the wrapper restored SaaS and retained only the launch log."
+    },
+    {
+      "captureId": "mount-fit-run-02b-20260803",
+      "state": "arm_preflight_rejected",
+      "startupPreflightSha256": "2f95853141c95d99fea17179d5897a5db26847203f865ea0cd118dc1d6bd7a07",
+      "armPreflightSha256": "2bf2fd96ee32e9bdf3592f7663d535379af3da1f7b083f23782874ab2a9c1b9d",
+      "inprogressSha256": "74bbf6f860642996e8f930f1f340f2807fd4e017cc553672ecd8ae774dd7bfa7",
+      "sealedCaptureCreated": false,
+      "finding": "The upright body and LiDAR were stable, but a three-second final check inherited the long-probe requirement of twenty post-warmup LiDAR frames. It correctly remained unarmed; the threshold was changed to eight frames for the short recheck while retaining twenty for the ten-second preflight."
+    },
+    {
+      "captureId": "mount-fit-run-02c-20260803",
+      "state": "rejected",
+      "captureSha256": "b1f3b2acbfaad8a4b0c083ff09c2dd6689755f7f5e26191738126d9caa3ab61c",
+      "safetyReceiptSha256": "23afb23d25a6d93d75cbd46337b10ba1ac51e62bbf555d1b76a46bd301b3b5ce",
+      "bodySampleCount": 1249,
+      "lidarSampleCount": 627,
+      "bodyHeightRangeM": [0.30021700263023376, 0.3319290578365326],
+      "totalTranslationM": 7.739948018335708,
+      "totalRotationDeg": 859.0051501118737,
+      "failureCode": "hold_still_at_end",
+      "finding": "The clean explicitly armed window remained upright and contained real motion, but its last 1.5 seconds reached 0.575 m/s linear speed and 0.892 rad/s yaw rate. It is rejected and cannot contribute to fitting. The operator also reported not following the requested short path."
+    }
+  ],
+  "hardening": {
+    "recorderSourceSha256": "f4b95b35025f8f95dd2119369b926fc4d078e3b1700cac4a3259a09e87781767",
+    "guardedRunnerSha256": "a267fe7be0ac3eddc6221e9a25dac16ab1b7f70d32479ba49641c216f524f3aa",
+    "safetyProbeSha256": "de13d6a1bd93e407169fad5f4f2b80a9cb24933c976e0a19e2277b456c00db79",
+    "offlineSolverSha256": "e494d24df9771199a01f8825c3cfd7981d58f70b58eefb2d70544db8968f82e0",
+    "implemented": [
+      "The recorder discards all samples until a separate exact arm token is accepted after a ten-second upright preflight.",
+      "A three-second upright recheck occurs immediately before arming.",
+      "Body height, gait and progress are retained in every future body pose.",
+      "A capture that lies down, stands up, begins moving or ends moving is rejected before hand-eye fitting.",
+      "After the nominal movement window, the dog-side probe remains passive and waits up to fifteen seconds for two continuous stationary seconds before closing.",
+      "More than 720 degrees of accumulated body rotation is rejected with operator-facing guidance.",
+      "Hand-eye fitting requires a strict three-method consensus and records a numerically divergent fourth method as an outlier; holdout and repeat-run gates remain mandatory."
+    ],
+    "targetedTestResult": {
+      "testCount": 35,
+      "failed": 0,
+      "skipped": 0
+    },
+    "robotPackageTestResult": {
+      "package": "go2_mapping_capture",
+      "testCount": 31,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 5
+    }
+  },
+  "proved": [
+    "The operator-controlled calibration path can be preflighted, explicitly armed, sealed and backed up without any motion publisher or Unitree command API in the calibration container.",
+    "Startup and arm failures leave auditable evidence, never a falsely accepted capture, and restore go2-saas-command.service to active.",
+    "Real standing height is observable and stable enough to distinguish the first attempt's posture transition from an upright capture.",
+    "The field workflow exposed and closed interaction bugs that synthetic calibration tests did not reveal."
+  ],
+  "notProved": [
+    "No capture has passed every single-session solver and holdout gate yet.",
+    "No measured T_base_lidar solution exists.",
+    "No independent ground-plane or fixed-structure validation has been performed.",
+    "No go2.mount_calibration.v2 file is authorized for production."
+  ]
+}
