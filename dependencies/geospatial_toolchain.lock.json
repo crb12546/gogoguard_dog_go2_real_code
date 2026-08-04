@@ -1,0 +1,30 @@
+{
+  "schema": "go2.geospatial_toolchain_lock.v1",
+  "platform": "linux-64",
+  "operatingSystem": "Ubuntu 22.04",
+  "glibc": "2.35",
+  "explicitLock": {
+    "path": "dependencies/geospatial-linux-64.explicit.txt",
+    "packageCount": 199,
+    "sha256": "520a3395519e8e0f90944f3e70b7ff4212b1ce1fe314927f7801fa02219b59cb"
+  },
+  "micromamba": {
+    "version": "2.8.1",
+    "url": "https://micro.mamba.pm/api/micromamba/linux-64/2.8.1",
+    "archiveSha256": "8528263837623551a44464a372e5bd6b0b856479a83d2a77490a19dd98da3b06"
+  },
+  "runtime": {
+    "python": "3.10.20",
+    "pdal": "2.10.2",
+    "gdal": "3.13.2",
+    "requiredPdalDrivers": [
+      "readers.ply",
+      "writers.gdal",
+      "writers.las"
+    ],
+    "requiredGdalFormats": [
+      "GTiff",
+      "PNG"
+    ]
+  }
+}

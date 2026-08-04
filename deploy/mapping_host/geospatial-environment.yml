@@ -1,0 +1,7 @@
+name: go2-geospatial
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pdal=2.10.2
+  - gdal=3.13.2

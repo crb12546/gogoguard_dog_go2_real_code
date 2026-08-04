@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 set -e
 
+GO2_RUNTIME_ENV_FILE=${GO2_RUNTIME_ENV_FILE:-/home/unitree/.config/go2_runtime.env}
+if [ -f "${GO2_RUNTIME_ENV_FILE}" ]; then
+  set -a
+  source "${GO2_RUNTIME_ENV_FILE}"
+  set +a
+fi
+
 source /home/unitree/go2_fastlio_ws/scripts/env_common.sh
 
 mkdir -p "${LOG_DIR}"
@@ -224,7 +231,7 @@ FASTLIO_PID=$!
 echo "[base_bringup] FAST-LIO PID: ${FASTLIO_PID}"
 
 wait_topic "/Odometry" 90
-wait_topic "/cloud_registered_body" 90
+wait_topic "/navigation/cloud_lidar" 90
 
 if ! wait_fastlio_freshness; then
   exit 21
@@ -235,4 +242,21 @@ echo "[base_bringup] logs:"
 echo "  ${LOG_DIR}/livox.log"
 echo "  ${LOG_DIR}/fast_lio.log"
 
-wait ${LIVOX_PID} ${FASTLIO_PID}
+# Livox and FAST-LIO are one coherent sensing generation.  Waiting for both
+# PIDs in sequence can leave systemd seeing a healthy shell while one half is
+# already dead.  Exit on the first child loss; the EXIT trap drains the other
+# child and Restart=on-failure brings up a fresh pair.  Patrol motion remains
+# canceled by the independent localization gate and is never auto-resumed.
+set +e
+wait -n "${LIVOX_PID}" "${FASTLIO_PID}"
+FIRST_CHILD_RC=$?
+set -e
+if kill -0 "${LIVOX_PID}" 2>/dev/null; then
+  FIRST_CHILD="FAST-LIO"
+elif kill -0 "${FASTLIO_PID}" 2>/dev/null; then
+  FIRST_CHILD="Livox"
+else
+  FIRST_CHILD="Livox/FAST-LIO"
+fi
+echo "[base_bringup] ERROR: ${FIRST_CHILD} child exited rc=${FIRST_CHILD_RC}; restarting coherent sensing generation."
+exit 22

@@ -1,0 +1,27 @@
+[Unit]
+Description=Go2 passive mount-calibration campaign worker
+After=network-online.target go2-site-console.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=go2mapping
+Group=go2mapping
+WorkingDirectory=/opt/go2/gogoguard_dog_go2_real_code
+Environment=HOME=/var/lib/go2mapping
+EnvironmentFile=/etc/go2/mapping-worker.env
+Environment=PYTHONPATH=/opt/go2/gogoguard_dog_go2_real_code/services/go2_mapping_pipeline:/opt/go2/gogoguard_dog_go2_real_code/src/go2_site_ops
+ExecStart=/bin/bash /opt/go2/gogoguard_dog_go2_real_code/deploy/mapping_host/run_mount_calibration_worker.sh
+Restart=on-failure
+RestartSec=3
+KillSignal=SIGTERM
+KillMode=control-group
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/data/go2
+
+[Install]
+WantedBy=multi-user.target

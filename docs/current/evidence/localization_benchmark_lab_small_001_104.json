@@ -1,0 +1,5451 @@
+{
+  "configuration": {
+    "accumulation_window_s": 2.5,
+    "ambiguity_ratio": 1.12,
+    "ambiguity_rotation_deg": 20.0,
+    "ambiguity_translation": 1.0,
+    "coarse_correspondence": 3.0,
+    "coarse_map_leaf": 0.8,
+    "coarse_scan_leaf": 0.7,
+    "max_refine_candidates": 8,
+    "min_accumulation_frames": 3,
+    "radius": 2.0,
+    "refine_iterations": 15,
+    "screening_iterations": 5,
+    "screening_min_inlier_ratio": 0.05,
+    "screening_voxel": 1.2,
+    "threads": 4,
+    "tracking_correspondence": 1.2,
+    "tracking_iterations": 30,
+    "tracking_map_leaf": 0.3,
+    "tracking_scan_leaf": 0.25,
+    "tracking_voxel": 0.6,
+    "xy_step": 1.0,
+    "yaw_radius_deg": 60.0,
+    "yaw_step_deg": 15.0
+  },
+  "createdAt": 1785626981.843745,
+  "inputs": {
+    "keyframes": "/Users/mac/Desktop/20260801 真机 Go2 备份/home/unitree/go2_fastlio_ws/maps/lab_small_001/keyframes_dense",
+    "map": "/Users/mac/Desktop/20260801 真机 Go2 备份/home/unitree/go2_fastlio_ws/maps/lab_small_001/raw_map_dense.pcd",
+    "mapRawPointCount": 303228,
+    "poses": "/Users/mac/Desktop/20260801 真机 Go2 备份/home/unitree/go2_fastlio_ws/maps/lab_small_001/keyframes_dense/poses_raw.txt",
+    "screeningMapPointCount": 1256,
+    "trackingMapPointCount": 6957
+  },
+  "limitations": [
+    "keyframes contributed to the target reconstruction",
+    "pose records are internal reconstruction references, not surveyed truth",
+    "this host timing does not represent Jetson Orin timing",
+    "historical geometry predates the replacement gravity-aligned frame contract",
+    "historical keyframes are sparser than the live 10 Hz accumulation window"
+  ],
+  "mapPreparationTimeS": 0.012488957999999994,
+  "releaseEvidence": false,
+  "scenarios": [
+    {
+      "accepted": false,
+      "ambiguous": false,
+      "candidateCount": 0,
+      "frame": "keyframe_000000.pcd",
+      "initializationTimeS": 0.0,
+      "rawPointCount": 0,
+      "reason": "insufficient_accumulated_frames",
+      "refinedCandidateCount": 0,
+      "sourceFrameCount": 1,
+      "sourceFrames": [
+        "keyframe_000000.pcd"
+      ]
+    },
+    {
+      "accepted": false,
+      "ambiguous": false,
+      "candidateCount": 0,
+      "frame": "keyframe_000001.pcd",
+      "initializationTimeS": 0.0,
+      "rawPointCount": 0,
+      "reason": "insufficient_accumulated_frames",
+      "refinedCandidateCount": 0,
+      "sourceFrameCount": 1,
+      "sourceFrames": [
+        "keyframe_000001.pcd"
+      ]
+    },
+    {
+      "accepted": false,
+      "ambiguous": false,
+      "candidateCount": 0,
+      "frame": "keyframe_000002.pcd",
+      "initializationTimeS": 0.0,
+      "rawPointCount": 0,
+      "reason": "insufficient_accumulated_frames",
+      "refinedCandidateCount": 0,
+      "sourceFrameCount": 2,
+      "sourceFrames": [
+        "keyframe_000001.pcd",
+        "keyframe_000002.pcd"
+      ]
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0003417500000000018,
+      "frame": "keyframe_000003.pcd",
+      "hessianCondition": 490.59778375860157,
+      "hessianMinEigenvalue": 14264.241603652148,
+      "initializationTimeS": 0.029021166999999987,
+      "iterations": 2,
+      "numInliers": 2384,
+      "rankingScore": 0.057568623801021034,
+      "rawPointCount": 16754,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.07039343060741458,
+      "sourceFrameCount": 3,
+      "sourceFrames": [
+        "keyframe_000001.pcd",
+        "keyframe_000002.pcd",
+        "keyframe_000003.pcd"
+      ],
+      "transform": [
+        [
+          -0.8798494484596555,
+          -0.10355270091166659,
+          -0.4638337915451391,
+          -0.5333565674692655
+        ],
+        [
+          0.10546394267949194,
+          -0.9941819544840691,
+          0.0218997299694255,
+          0.0004585915689991082
+        ],
+        [
+          -0.46340296162167277,
+          -0.029649275069313513,
+          0.8856515204346045,
+          -0.17308185748208035
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.008895788926107803
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.000463958999999986,
+      "frame": "keyframe_000004.pcd",
+      "hessianCondition": 449.1002278788838,
+      "hessianMinEigenvalue": 17577.516847215105,
+      "initializationTimeS": 0.02864850000000002,
+      "iterations": 3,
+      "numInliers": 2725,
+      "rankingScore": 0.05696998181526719,
+      "rawPointCount": 22400,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.0940542794997934,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000001.pcd",
+        "keyframe_000002.pcd",
+        "keyframe_000003.pcd",
+        "keyframe_000004.pcd"
+      ],
+      "transform": [
+        [
+          -0.8843570439338914,
+          -0.08523011134456376,
+          -0.458964537807338,
+          -0.8422144692521079
+        ],
+        [
+          0.09950774766893253,
+          -0.9950124307304423,
+          -0.006962100671005252,
+          0.014166485061418835
+        ],
+        [
+          -0.4560820397673713,
+          -0.051827510186101176,
+          0.8884273083317192,
+          -0.23825731518666216
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.0070187762081177435
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0003831669999999898,
+      "frame": "keyframe_000005.pcd",
+      "hessianCondition": 441.0681091382929,
+      "hessianMinEigenvalue": 17283.028558119677,
+      "initializationTimeS": 0.02900233400000002,
+      "iterations": 2,
+      "numInliers": 2797,
+      "rankingScore": 0.05576631034770701,
+      "rawPointCount": 22595,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.08325852720137732,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000002.pcd",
+        "keyframe_000003.pcd",
+        "keyframe_000004.pcd",
+        "keyframe_000005.pcd"
+      ],
+      "transform": [
+        [
+          -0.8856306737193829,
+          -0.08615954286523367,
+          -0.4563275610135842,
+          -1.0908813068604954
+        ],
+        [
+          0.10052445663236383,
+          -0.9949081988365498,
+          -0.007246344359784702,
+          0.042962053905914566
+        ],
+        [
+          -0.4533796900900177,
+          -0.052289664954621166,
+          0.8897823596547714,
+          -0.2971376219098662
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.005974205295451164
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0003972910000000218,
+      "frame": "keyframe_000006.pcd",
+      "hessianCondition": 344.20123301218285,
+      "hessianMinEigenvalue": 23077.227632225935,
+      "initializationTimeS": 0.029663333000000014,
+      "iterations": 2,
+      "numInliers": 3084,
+      "rankingScore": 0.051460445616087286,
+      "rawPointCount": 28319,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.09157162245757076,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000002.pcd",
+        "keyframe_000003.pcd",
+        "keyframe_000004.pcd",
+        "keyframe_000005.pcd",
+        "keyframe_000006.pcd"
+      ],
+      "transform": [
+        [
+          -0.885887983565044,
+          -0.07086814594075229,
+          -0.45845412689382814,
+          -1.3594903045853053
+        ],
+        [
+          0.0827518649362379,
+          -0.9965529730500368,
+          -0.005856684617503782,
+          0.04968056113328922
+        ],
+        [
+          -0.45645877078290087,
+          -0.04312630051435573,
+          0.8886987750522156,
+          -0.3604889068702565
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.00702452952485265
+    },
+    {
+      "accepted": false,
+      "ambiguous": true,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0003845829999999939,
+      "frame": "keyframe_000007.pcd",
+      "hessianCondition": 252.62725859342524,
+      "hessianMinEigenvalue": 27345.22850155022,
+      "initializationTimeS": 0.028974166999999995,
+      "iterations": 2,
+      "numInliers": 2911,
+      "rankingScore": 0.054570903076543054,
+      "rawPointCount": 22829,
+      "reason": "ambiguous",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.2840026992570442,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000004.pcd",
+        "keyframe_000005.pcd",
+        "keyframe_000006.pcd",
+        "keyframe_000007.pcd"
+      ],
+      "transform": [
+        [
+          -0.8850696459193441,
+          -0.06964464368142192,
+          -0.460218801744013,
+          -1.6337886151450354
+        ],
+        [
+          0.07256190964799165,
+          -0.9972990614295357,
+          0.011373273055907228,
+          0.06401831710239267
+        ],
+        [
+          -0.4597678665809999,
+          -0.02332821635392026,
+          0.8877326755174108,
+          -0.42623202891663053
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.007151045293587267
+    },
+    {
+      "accepted": false,
+      "ambiguous": true,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0003894580000000092,
+      "frame": "keyframe_000008.pcd",
+      "hessianCondition": 229.7140180303038,
+      "hessianMinEigenvalue": 29069.454236652466,
+      "initializationTimeS": 0.029665875000000008,
+      "iterations": 2,
+      "numInliers": 3033,
+      "rankingScore": 0.0568841070833027,
+      "rawPointCount": 22847,
+      "reason": "ambiguous",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.21865372440774822,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000005.pcd",
+        "keyframe_000006.pcd",
+        "keyframe_000007.pcd",
+        "keyframe_000008.pcd"
+      ],
+      "transform": [
+        [
+          -0.8848657832595829,
+          -0.06042834651442309,
+          -0.46191012172709317,
+          -1.884637252479377
+        ],
+        [
+          0.07505939089450772,
+          -0.9970897411495704,
+          -0.013346757390035007,
+          0.06957089636737347
+        ],
+        [
+          -0.4597593212268248,
+          -0.04648078131675243,
+          0.8868263096645443,
+          -0.48566463052843983
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.006971117647454245
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004127920000000507,
+      "frame": "keyframe_000009.pcd",
+      "hessianCondition": 196.08100356937032,
+      "hessianMinEigenvalue": 29868.65539122909,
+      "initializationTimeS": 0.029775875000000007,
+      "iterations": 2,
+      "numInliers": 3044,
+      "rankingScore": 0.05241810948654106,
+      "rawPointCount": 22878,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.19062282540601586,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000006.pcd",
+        "keyframe_000007.pcd",
+        "keyframe_000008.pcd",
+        "keyframe_000009.pcd"
+      ],
+      "transform": [
+        [
+          -0.8873155837380836,
+          -0.041742537777897555,
+          -0.4592696543376278,
+          -2.1614336090746344
+        ],
+        [
+          0.054238859804946984,
+          -0.9984292213927544,
+          -0.014044071920826186,
+          0.08609335217786615
+        ],
+        [
+          -0.45796200818692673,
+          -0.0373717862687726,
+          0.8881858750557103,
+          -0.5393094649773926
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.006774250976305963
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004030830000000263,
+      "frame": "keyframe_000010.pcd",
+      "hessianCondition": 175.1357552690442,
+      "hessianMinEigenvalue": 30372.213468801536,
+      "initializationTimeS": 0.02952683300000003,
+      "iterations": 2,
+      "numInliers": 3042,
+      "rankingScore": 0.05630861135030564,
+      "rawPointCount": 22901,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.21900806702514788,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000007.pcd",
+        "keyframe_000008.pcd",
+        "keyframe_000009.pcd",
+        "keyframe_000010.pcd"
+      ],
+      "transform": [
+        [
+          -0.8902923612844426,
+          -0.03370755585850813,
+          -0.4541401899376645,
+          -2.4521701549222255
+        ],
+        [
+          0.04023770216482301,
+          -0.9991789885172637,
+          -0.00471977013349415,
+          0.09341334088913797
+        ],
+        [
+          -0.4536082437115395,
+          -0.022475533000656207,
+          0.890917735626174,
+          -0.612623066579417
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.006174023923007595
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004258330000000421,
+      "frame": "keyframe_000011.pcd",
+      "hessianCondition": 175.29000085268225,
+      "hessianMinEigenvalue": 31940.81749243439,
+      "initializationTimeS": 0.029887582999999995,
+      "iterations": 2,
+      "numInliers": 3294,
+      "rankingScore": 0.052166221793629904,
+      "rawPointCount": 28763,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.14985817242659608,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000007.pcd",
+        "keyframe_000008.pcd",
+        "keyframe_000009.pcd",
+        "keyframe_000010.pcd",
+        "keyframe_000011.pcd"
+      ],
+      "transform": [
+        [
+          -0.8795662129799593,
+          0.09784985945840302,
+          -0.46560571515829197,
+          -2.6226168891997315
+        ],
+        [
+          -0.07884487129511111,
+          -0.995069037450981,
+          -0.06017555132141893,
+          0.0793627215023832
+        ],
+        [
+          -0.46919800005386963,
+          -0.016217759103837905,
+          0.8829440644996146,
+          -0.641657006076527
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.005056846162979839
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00037091699999997063,
+      "frame": "keyframe_000012.pcd",
+      "hessianCondition": 178.68656254655116,
+      "hessianMinEigenvalue": 23882.171339243458,
+      "initializationTimeS": 0.028518500000000002,
+      "iterations": 2,
+      "numInliers": 2723,
+      "rankingScore": 0.04977727042710408,
+      "rawPointCount": 17332,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.20113881766175865,
+      "sourceFrameCount": 3,
+      "sourceFrames": [
+        "keyframe_000010.pcd",
+        "keyframe_000011.pcd",
+        "keyframe_000012.pcd"
+      ],
+      "transform": [
+        [
+          -0.8793351286939706,
+          0.11866142184446778,
+          -0.461182391696179,
+          -2.875429574057128
+        ],
+        [
+          -0.09567330683979652,
+          -0.9927318017465503,
+          -0.07300813762442422,
+          0.002191457658112193
+        ],
+        [
+          -0.4664936760590616,
+          -0.020075775623820437,
+          0.8842966772695716,
+          -0.7215726804336917
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.013316582715562384
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00036754100000002676,
+      "frame": "keyframe_000013.pcd",
+      "hessianCondition": 177.55345284537188,
+      "hessianMinEigenvalue": 22774.158260775064,
+      "initializationTimeS": 0.028533958000000026,
+      "iterations": 2,
+      "numInliers": 2731,
+      "rankingScore": 0.04843562087093525,
+      "rawPointCount": 17880,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.1066761826416377,
+      "sourceFrameCount": 3,
+      "sourceFrames": [
+        "keyframe_000011.pcd",
+        "keyframe_000012.pcd",
+        "keyframe_000013.pcd"
+      ],
+      "transform": [
+        [
+          -0.8908905307558477,
+          0.1304674337887356,
+          -0.4350773620060521,
+          -3.1407413713063255
+        ],
+        [
+          -0.10493025115483053,
+          -0.9910656989724922,
+          -0.08233117703975397,
+          -0.03351610154972153
+        ],
+        [
+          -0.4419317872728184,
+          -0.027695289143623916,
+          0.8966210271664966,
+          -0.7672888826769355
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.015222995343334473
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0003834999999999811,
+      "frame": "keyframe_000014.pcd",
+      "hessianCondition": 224.56659066329067,
+      "hessianMinEigenvalue": 19654.036829499222,
+      "initializationTimeS": 0.029224749999999966,
+      "iterations": 2,
+      "numInliers": 2796,
+      "rankingScore": 0.04852061334959416,
+      "rawPointCount": 17816,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.10255289975081583,
+      "sourceFrameCount": 3,
+      "sourceFrames": [
+        "keyframe_000012.pcd",
+        "keyframe_000013.pcd",
+        "keyframe_000014.pcd"
+      ],
+      "transform": [
+        [
+          -0.8823378296262946,
+          0.14462548707179704,
+          -0.44784307843217297,
+          -3.391812111847846
+        ],
+        [
+          -0.12518743081902836,
+          -0.9894520943532464,
+          -0.07288799726227843,
+          -0.07474397781242041
+        ],
+        [
+          -0.4536607340020634,
+          -0.008247512911197755,
+          0.891136306608304,
+          -0.8292645369063688
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.016958093601805554
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004155420000000465,
+      "frame": "keyframe_000015.pcd",
+      "hessianCondition": 298.5958224175505,
+      "hessianMinEigenvalue": 21846.270565662493,
+      "initializationTimeS": 0.030914499999999956,
+      "iterations": 2,
+      "numInliers": 3226,
+      "rankingScore": 0.04949277879205395,
+      "rawPointCount": 23582,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.0946562206445526,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000012.pcd",
+        "keyframe_000013.pcd",
+        "keyframe_000014.pcd",
+        "keyframe_000015.pcd"
+      ],
+      "transform": [
+        [
+          -0.8810838867940518,
+          0.16014042551893357,
+          -0.44502385166022407,
+          -3.657058459123083
+        ],
+        [
+          -0.14982419832632551,
+          -0.9869786638473249,
+          -0.05853056215365433,
+          -0.1296053524119886
+        ],
+        [
+          -0.44860215562094685,
+          0.015105006612504102,
+          0.893603908198412,
+          -0.8956474956597413
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.013177677936833122
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00043516700000001407,
+      "frame": "keyframe_000016.pcd",
+      "hessianCondition": 360.5097954797521,
+      "hessianMinEigenvalue": 22921.393065309527,
+      "initializationTimeS": 0.031204291999999967,
+      "iterations": 2,
+      "numInliers": 3325,
+      "rankingScore": 0.04709401407012334,
+      "rawPointCount": 23608,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.0690860540694004,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000013.pcd",
+        "keyframe_000014.pcd",
+        "keyframe_000015.pcd",
+        "keyframe_000016.pcd"
+      ],
+      "transform": [
+        [
+          -0.8801919880485038,
+          0.19556247969794646,
+          -0.4324550620695899,
+          -3.9505870001522094
+        ],
+        [
+          -0.19396309073642953,
+          -0.9798186884326523,
+          -0.04830794168756248,
+          -0.20424208095290375
+        ],
+        [
+          -0.43317477258861015,
+          0.04136005721112527,
+          0.9003604622929077,
+          -0.9655289140958555
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.02211097191206519
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004390410000000289,
+      "frame": "keyframe_000017.pcd",
+      "hessianCondition": 360.71243566988295,
+      "hessianMinEigenvalue": 25029.850061458834,
+      "initializationTimeS": 0.030645750000000027,
+      "iterations": 2,
+      "numInliers": 3388,
+      "rankingScore": 0.04905504749542646,
+      "rawPointCount": 23041,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.06477743915120407,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000014.pcd",
+        "keyframe_000015.pcd",
+        "keyframe_000016.pcd",
+        "keyframe_000017.pcd"
+      ],
+      "transform": [
+        [
+          -0.8736157753955716,
+          0.23235580131025296,
+          -0.4275584855636301,
+          -4.1885492538305495
+        ],
+        [
+          -0.22569273810260226,
+          -0.9718903747006885,
+          -0.06702154528139169,
+          -0.28308591721368614
+        ],
+        [
+          -0.4311128215998046,
+          0.0379457660566452,
+          0.9014997803053693,
+          -1.0114424841585519
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.01852325885001277
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00043162499999993553,
+      "frame": "keyframe_000018.pcd",
+      "hessianCondition": 407.52734581918685,
+      "hessianMinEigenvalue": 22688.961654951687,
+      "initializationTimeS": 0.03208995800000003,
+      "iterations": 2,
+      "numInliers": 3394,
+      "rankingScore": 0.051572515551633565,
+      "rawPointCount": 23069,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.05830831708963278,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000015.pcd",
+        "keyframe_000016.pcd",
+        "keyframe_000017.pcd",
+        "keyframe_000018.pcd"
+      ],
+      "transform": [
+        [
+          -0.8657617058695631,
+          0.30067936899671716,
+          -0.40006072752716043,
+          -4.440643164023149
+        ],
+        [
+          -0.29972446316288115,
+          -0.9516946523388315,
+          -0.06665234348013996,
+          -0.37725138042850803
+        ],
+        [
+          -0.40077663957814175,
+          0.062202940199059836,
+          0.9140617481325019,
+          -1.073231174874849
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.015908689266281924
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00044504099999997937,
+      "frame": "keyframe_000019.pcd",
+      "hessianCondition": 380.4627798344085,
+      "hessianMinEigenvalue": 22657.8596088978,
+      "initializationTimeS": 0.03141749999999999,
+      "iterations": 2,
+      "numInliers": 3455,
+      "rankingScore": 0.048976550730598006,
+      "rawPointCount": 23141,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.08531614655214119,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000016.pcd",
+        "keyframe_000017.pcd",
+        "keyframe_000018.pcd",
+        "keyframe_000019.pcd"
+      ],
+      "transform": [
+        [
+          -0.8435005715982676,
+          0.3543243568595094,
+          -0.4036843269802441,
+          -4.690293646328368
+        ],
+        [
+          -0.35213182426093415,
+          -0.932304906110624,
+          -0.08252720996573192,
+          -0.48224103891252357
+        ],
+        [
+          -0.405598279158164,
+          0.07253834970659563,
+          0.9111686033692006,
+          -1.1412464074296638
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.014260330472177982
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.000576416000000024,
+      "frame": "keyframe_000020.pcd",
+      "hessianCondition": 315.1712797827278,
+      "hessianMinEigenvalue": 23150.298029129663,
+      "initializationTimeS": 0.03183420800000003,
+      "iterations": 3,
+      "numInliers": 3455,
+      "rankingScore": 0.04720535716961714,
+      "rawPointCount": 23233,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.07648859490468003,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000017.pcd",
+        "keyframe_000018.pcd",
+        "keyframe_000019.pcd",
+        "keyframe_000020.pcd"
+      ],
+      "transform": [
+        [
+          -0.836892003530511,
+          0.3738151997260118,
+          -0.3998424325662424,
+          -4.92682807408919
+        ],
+        [
+          -0.3759189204603563,
+          -0.9234850189595206,
+          -0.07655315145214706,
+          -0.5904948853051067
+        ],
+        [
+          -0.3978652280189972,
+          0.08624161530918277,
+          0.9133814340801184,
+          -1.1911877619662798
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.0079957812270146
+    },
+    {
+      "accepted": false,
+      "ambiguous": true,
+      "candidateCount": 117,
+      "converged": false,
+      "elapsedS": 0.0032911250000000614,
+      "frame": "keyframe_000021.pcd",
+      "hessianCondition": 1531.932846708568,
+      "hessianMinEigenvalue": 1514.4292627361444,
+      "initializationTimeS": 0.034393125000000024,
+      "iterations": 29,
+      "numInliers": 2202,
+      "rankingScore": null,
+      "rawPointCount": 23309,
+      "reason": "ambiguous",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 53.39264016065298,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000018.pcd",
+        "keyframe_000019.pcd",
+        "keyframe_000020.pcd",
+        "keyframe_000021.pcd"
+      ],
+      "transform": [
+        [
+          -0.1627700598863612,
+          0.9462803177159382,
+          -0.27939124522435,
+          -4.297493372209288
+        ],
+        [
+          -0.9558029097831524,
+          -0.22149305372920253,
+          -0.19334328227215777,
+          -1.6509487795414899
+        ],
+        [
+          -0.24484016266668548,
+          0.23557246751930727,
+          0.9405099187633353,
+          -1.0607307800240782
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 1.312275352423015
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.000447083999999931,
+      "frame": "keyframe_000022.pcd",
+      "hessianCondition": 284.2036824449456,
+      "hessianMinEigenvalue": 18541.039981401078,
+      "initializationTimeS": 0.03187845899999997,
+      "iterations": 2,
+      "numInliers": 3421,
+      "rankingScore": 0.04579462868322606,
+      "rawPointCount": 23307,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.03207265228110732,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000019.pcd",
+        "keyframe_000020.pcd",
+        "keyframe_000021.pcd",
+        "keyframe_000022.pcd"
+      ],
+      "transform": [
+        [
+          -0.8142300617049354,
+          0.4063859461882562,
+          -0.4145839714179182,
+          -5.394922983869311
+        ],
+        [
+          -0.40017392758710746,
+          -0.9102507472386316,
+          -0.10632217469099252,
+          -0.82793116342162
+        ],
+        [
+          -0.4205832073389113,
+          0.07933498529771987,
+          0.9037785822934314,
+          -1.3057448018618898
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.007304593858797212
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00043866599999997646,
+      "frame": "keyframe_000023.pcd",
+      "hessianCondition": 323.1750602280208,
+      "hessianMinEigenvalue": 16834.191716210687,
+      "initializationTimeS": 0.03099625000000006,
+      "iterations": 2,
+      "numInliers": 3370,
+      "rankingScore": 0.04755344103999528,
+      "rawPointCount": 23187,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.0452683960498149,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000020.pcd",
+        "keyframe_000021.pcd",
+        "keyframe_000022.pcd",
+        "keyframe_000023.pcd"
+      ],
+      "transform": [
+        [
+          -0.8337662468092133,
+          0.3364251686893619,
+          -0.4377807117199348,
+          -5.570815233770199
+        ],
+        [
+          -0.3219147224538194,
+          -0.9404052119802921,
+          -0.10958534914750974,
+          -0.8959828524844692
+        ],
+        [
+          -0.4485585325787022,
+          0.04955949104496212,
+          0.892378338877746,
+          -1.3479104303056775
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.0030943497716679567
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00046733399999998593,
+      "frame": "keyframe_000024.pcd",
+      "hessianCondition": 364.1183582105033,
+      "hessianMinEigenvalue": 17546.565053010578,
+      "initializationTimeS": 0.031153499999999945,
+      "iterations": 2,
+      "numInliers": 3555,
+      "rankingScore": 0.04691076081611357,
+      "rawPointCount": 29008,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.0480157928287652,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000020.pcd",
+        "keyframe_000021.pcd",
+        "keyframe_000022.pcd",
+        "keyframe_000023.pcd",
+        "keyframe_000024.pcd"
+      ],
+      "transform": [
+        [
+          -0.888833908619852,
+          0.036673509515027125,
+          -0.45675960481133665,
+          -5.690651657889786
+        ],
+        [
+          -0.027019278306338095,
+          -0.9992523757594929,
+          -0.02765227185629982,
+          -0.8664771079705768
+        ],
+        [
+          -0.4574322261137291,
+          -0.012236961994763181,
+          0.889160286604039,
+          -1.370242701455479
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.00694572883441477
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004561249999999184,
+      "frame": "keyframe_000025.pcd",
+      "hessianCondition": 416.0005662974664,
+      "hessianMinEigenvalue": 18445.65582531372,
+      "initializationTimeS": 0.03224329100000001,
+      "iterations": 2,
+      "numInliers": 3701,
+      "rankingScore": 0.0498248983142988,
+      "rawPointCount": 28906,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.023375661676537558,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000021.pcd",
+        "keyframe_000022.pcd",
+        "keyframe_000023.pcd",
+        "keyframe_000024.pcd",
+        "keyframe_000025.pcd"
+      ],
+      "transform": [
+        [
+          -0.9060498252888004,
+          -0.045854918249746794,
+          -0.4206792609179168,
+          -5.936923883564243
+        ],
+        [
+          0.06236633341892334,
+          -0.9977257457134542,
+          -0.025569059357217164,
+          -0.8348682259435487
+        ],
+        [
+          -0.4185500621789651,
+          -0.04940306481223831,
+          0.9068490407102728,
+          -1.4238083776746024
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.00766258214609896
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004822089999999557,
+      "frame": "keyframe_000026.pcd",
+      "hessianCondition": 506.4107705656866,
+      "hessianMinEigenvalue": 18052.366180020246,
+      "initializationTimeS": 0.03225204199999998,
+      "iterations": 2,
+      "numInliers": 3742,
+      "rankingScore": 0.049758993255045625,
+      "rawPointCount": 28861,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.02126656172438821,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000022.pcd",
+        "keyframe_000023.pcd",
+        "keyframe_000024.pcd",
+        "keyframe_000025.pcd",
+        "keyframe_000026.pcd"
+      ],
+      "transform": [
+        [
+          -0.8983674119535174,
+          -0.055653948378544406,
+          -0.43570475229198236,
+          -6.212126429984373
+        ],
+        [
+          0.06454139711500002,
+          -0.9978992543223172,
+          -0.005611263797706324,
+          -0.8019644411941861
+        ],
+        [
+          -0.434477158431123,
+          -0.03316196997830344,
+          0.900072154079202,
+          -1.4830292497842281
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.0034496444710567127
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004766250000000083,
+      "frame": "keyframe_000027.pcd",
+      "hessianCondition": 566.2059400372018,
+      "hessianMinEigenvalue": 20156.133928650605,
+      "initializationTimeS": 0.032417958000000024,
+      "iterations": 2,
+      "numInliers": 3811,
+      "rankingScore": 0.051827632631932276,
+      "rawPointCount": 28848,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.08793939978277618,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000023.pcd",
+        "keyframe_000024.pcd",
+        "keyframe_000025.pcd",
+        "keyframe_000026.pcd",
+        "keyframe_000027.pcd"
+      ],
+      "transform": [
+        [
+          -0.8942469763461708,
+          -0.03534333967977813,
+          -0.44617619124737234,
+          -6.471434846572697
+        ],
+        [
+          0.033829082727200206,
+          -0.999363050817394,
+          0.011361594200988461,
+          -0.794457747462728
+        ],
+        [
+          -0.4462935563702083,
+          -0.004933660023908337,
+          0.8948730192274215,
+          -1.5470846431930951
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.0019573195233217986
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.000648082999999966,
+      "frame": "keyframe_000028.pcd",
+      "hessianCondition": 651.1881219844959,
+      "hessianMinEigenvalue": 20981.616855690965,
+      "initializationTimeS": 0.03249054100000004,
+      "iterations": 3,
+      "numInliers": 3868,
+      "rankingScore": 0.052500366732377145,
+      "rawPointCount": 28892,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.10995179916884959,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000024.pcd",
+        "keyframe_000025.pcd",
+        "keyframe_000026.pcd",
+        "keyframe_000027.pcd",
+        "keyframe_000028.pcd"
+      ],
+      "transform": [
+        [
+          -0.8854915346219091,
+          -0.025962006173995866,
+          -0.46392964590372715,
+          -6.735707823048993
+        ],
+        [
+          0.03606970721962404,
+          -0.999265685456108,
+          -0.01292540486890664,
+          -0.7938936340850598
+        ],
+        [
+          -0.4632534061763895,
+          -0.02817914309122894,
+          0.885777747271073,
+          -1.614989305635076
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.005569866222224403
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00048154199999994596,
+      "frame": "keyframe_000029.pcd",
+      "hessianCondition": 877.0698977538106,
+      "hessianMinEigenvalue": 17899.69827392459,
+      "initializationTimeS": 0.030776334000000016,
+      "iterations": 2,
+      "numInliers": 3792,
+      "rankingScore": 0.05546381359070702,
+      "rawPointCount": 28843,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.11637059247144996,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000025.pcd",
+        "keyframe_000026.pcd",
+        "keyframe_000027.pcd",
+        "keyframe_000028.pcd",
+        "keyframe_000029.pcd"
+      ],
+      "transform": [
+        [
+          -0.8798663493071341,
+          -0.09395951636528586,
+          -0.4658399045179979,
+          -6.970256861075584
+        ],
+        [
+          0.11425292611094223,
+          -0.9933316452922488,
+          -0.015443812226312019,
+          -0.771786049115975
+        ],
+        [
+          -0.4612824256700265,
+          -0.06681206287337323,
+          0.8847342380752429,
+          -1.6661119498075
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.009617350538491705
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004762080000000335,
+      "frame": "keyframe_000030.pcd",
+      "hessianCondition": 976.5724122006158,
+      "hessianMinEigenvalue": 16336.5561754277,
+      "initializationTimeS": 0.03238074999999996,
+      "iterations": 2,
+      "numInliers": 3707,
+      "rankingScore": 0.056284030304116155,
+      "rawPointCount": 28750,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.13040348072203503,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000026.pcd",
+        "keyframe_000027.pcd",
+        "keyframe_000028.pcd",
+        "keyframe_000029.pcd",
+        "keyframe_000030.pcd"
+      ],
+      "transform": [
+        [
+          -0.8732132551682147,
+          -0.1472608121410767,
+          -0.4645566318610482,
+          -7.248172421971966
+        ],
+        [
+          0.15659816336373417,
+          -0.9874858769992834,
+          0.018672384905576184,
+          -0.7379878338989014
+        ],
+        [
+          -0.46149282359494626,
+          -0.05644374132273055,
+          0.8853465298039275,
+          -1.7395911931883972
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.010053478025695813
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0007000409999999846,
+      "frame": "keyframe_000031.pcd",
+      "hessianCondition": 1096.1156166289047,
+      "hessianMinEigenvalue": 14570.571947891262,
+      "initializationTimeS": 0.032121666000000104,
+      "iterations": 4,
+      "numInliers": 3544,
+      "rankingScore": 0.05362499984054313,
+      "rawPointCount": 28730,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.09541230911709098,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000027.pcd",
+        "keyframe_000028.pcd",
+        "keyframe_000029.pcd",
+        "keyframe_000030.pcd",
+        "keyframe_000031.pcd"
+      ],
+      "transform": [
+        [
+          -0.8705694076102618,
+          -0.20578379436494276,
+          -0.4469473531747159,
+          -7.520977564078392
+        ],
+        [
+          0.208550120619103,
+          -0.9770379184860781,
+          0.04363201840563612,
+          -0.6839129729517103
+        ],
+        [
+          -0.44566327392199917,
+          -0.05522622399874114,
+          0.893495557045454,
+          -1.7894762453523156
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.011291727892966001
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00037654200000014626,
+      "frame": "keyframe_000032.pcd",
+      "hessianCondition": 1237.8789640696014,
+      "hessianMinEigenvalue": 10662.51735244668,
+      "initializationTimeS": 0.029528082999999983,
+      "iterations": 2,
+      "numInliers": 3062,
+      "rankingScore": 0.05367865160788653,
+      "rawPointCount": 22939,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.11349074813232213,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000029.pcd",
+        "keyframe_000030.pcd",
+        "keyframe_000031.pcd",
+        "keyframe_000032.pcd"
+      ],
+      "transform": [
+        [
+          -0.8709235628779829,
+          -0.24278904175146762,
+          -0.4272535884335259,
+          -7.7792807898008505
+        ],
+        [
+          0.24316683039428383,
+          -0.968443941445724,
+          0.054646361938089534,
+          -0.5951671464064101
+        ],
+        [
+          -0.42703868702954567,
+          -0.05630109663652362,
+          0.9024788896686761,
+          -1.853791526267486
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.010149043454857043
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.000261291999999802,
+      "frame": "keyframe_000033.pcd",
+      "hessianCondition": 1429.9297760383972,
+      "hessianMinEigenvalue": 9203.254130822737,
+      "initializationTimeS": 0.028517582999999957,
+      "iterations": 1,
+      "numInliers": 2891,
+      "rankingScore": 0.05313287256666742,
+      "rawPointCount": 22644,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.07690397718408282,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000030.pcd",
+        "keyframe_000031.pcd",
+        "keyframe_000032.pcd",
+        "keyframe_000033.pcd"
+      ],
+      "transform": [
+        [
+          -0.8577492688912534,
+          -0.22053589365935003,
+          -0.4643598941816485,
+          -8.025269566319572
+        ],
+        [
+          0.2426400222529218,
+          -0.9700358896067343,
+          0.012497698827092047,
+          -0.5494099563589923
+        ],
+        [
+          -0.45320195422970255,
+          -0.1019524030258384,
+          0.8855584092535261,
+          -1.9111026864583538
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.00989494192401285
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00047641600000014606,
+      "frame": "keyframe_000034.pcd",
+      "hessianCondition": 1530.7906342530653,
+      "hessianMinEigenvalue": 8387.486340578747,
+      "initializationTimeS": 0.028908833999999883,
+      "iterations": 3,
+      "numInliers": 2681,
+      "rankingScore": 0.057249013981381464,
+      "rawPointCount": 22431,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.051518706441210455,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000031.pcd",
+        "keyframe_000032.pcd",
+        "keyframe_000033.pcd",
+        "keyframe_000034.pcd"
+      ],
+      "transform": [
+        [
+          -0.8798366880649441,
+          -0.10670702110584468,
+          -0.4631425417532133,
+          -8.009112587433924
+        ],
+        [
+          0.11235102803522345,
+          -0.9935480426659079,
+          0.015476867065773633,
+          -0.5446413163548788
+        ],
+        [
+          -0.46180585621485826,
+          -0.03841742523204824,
+          0.886148662812398,
+          -1.9024441804304888
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.002800191962692372
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0003851670000001306,
+      "frame": "keyframe_000035.pcd",
+      "hessianCondition": 1817.9872740194046,
+      "hessianMinEigenvalue": 8315.57521480511,
+      "initializationTimeS": 0.02884212499999994,
+      "iterations": 2,
+      "numInliers": 2886,
+      "rankingScore": 0.05762260144292928,
+      "rawPointCount": 27974,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.04608443767534485,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000031.pcd",
+        "keyframe_000032.pcd",
+        "keyframe_000033.pcd",
+        "keyframe_000034.pcd",
+        "keyframe_000035.pcd"
+      ],
+      "transform": [
+        [
+          -0.8900778411740701,
+          0.022252334671217705,
+          -0.45526505494336644,
+          -8.008579774098084
+        ],
+        [
+          -0.022612223364453,
+          -0.9997334684715187,
+          -0.004656111298353433,
+          -0.5677204385184389
+        ],
+        [
+          -0.45524732179928584,
+          0.006150253619704758,
+          0.890343782128561,
+          -1.8955839185522747
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.0023222913591623567
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0003769160000000049,
+      "frame": "keyframe_000036.pcd",
+      "hessianCondition": 1753.770807062773,
+      "hessianMinEigenvalue": 8411.949726162236,
+      "initializationTimeS": 0.028082834000000112,
+      "iterations": 2,
+      "numInliers": 2710,
+      "rankingScore": 0.05899380451521966,
+      "rawPointCount": 27846,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.0590793913657114,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000032.pcd",
+        "keyframe_000033.pcd",
+        "keyframe_000034.pcd",
+        "keyframe_000035.pcd",
+        "keyframe_000036.pcd"
+      ],
+      "transform": [
+        [
+          -0.8784984991016656,
+          0.17420403182126235,
+          -0.4448520454862923,
+          -8.002508878255513
+        ],
+        [
+          -0.18537245068977995,
+          -0.9824909986141743,
+          -0.01866794491602342,
+          -0.5946308053381352
+        ],
+        [
+          -0.44031516167557383,
+          0.06606355227611616,
+          0.895409495962196,
+          -1.8883237223341478
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.005341158686954817
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.000396333000000082,
+      "frame": "keyframe_000037.pcd",
+      "hessianCondition": 1917.8300405298933,
+      "hessianMinEigenvalue": 8460.078748184831,
+      "initializationTimeS": 0.02912416699999998,
+      "iterations": 2,
+      "numInliers": 2885,
+      "rankingScore": 0.05901984513838608,
+      "rawPointCount": 33330,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.07797167015372793,
+      "sourceFrameCount": 6,
+      "sourceFrames": [
+        "keyframe_000032.pcd",
+        "keyframe_000033.pcd",
+        "keyframe_000034.pcd",
+        "keyframe_000035.pcd",
+        "keyframe_000036.pcd",
+        "keyframe_000037.pcd"
+      ],
+      "transform": [
+        [
+          -0.8421405324183486,
+          0.27193780263429856,
+          -0.4656706509504004,
+          -7.9892990437419185
+        ],
+        [
+          -0.2671706753876026,
+          -0.9605080276156666,
+          -0.07774419012887081,
+          -0.6185707415262136
+        ],
+        [
+          -0.4684219826941008,
+          0.05894200865504248,
+          0.8815365481615811,
+          -1.8997265755484962
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.00664678284892978
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004026249999999898,
+      "frame": "keyframe_000038.pcd",
+      "hessianCondition": 1811.9405829071277,
+      "hessianMinEigenvalue": 9245.804525068539,
+      "initializationTimeS": 0.029522000000000048,
+      "iterations": 2,
+      "numInliers": 3082,
+      "rankingScore": 0.05656479295060974,
+      "rawPointCount": 38976,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.0615322735845854,
+      "sourceFrameCount": 7,
+      "sourceFrames": [
+        "keyframe_000032.pcd",
+        "keyframe_000033.pcd",
+        "keyframe_000034.pcd",
+        "keyframe_000035.pcd",
+        "keyframe_000036.pcd",
+        "keyframe_000037.pcd",
+        "keyframe_000038.pcd"
+      ],
+      "transform": [
+        [
+          -0.7978055268116572,
+          0.4101494622933393,
+          -0.4419092214123381,
+          -7.9710792396748475
+        ],
+        [
+          -0.4091041376284168,
+          -0.9066646206487852,
+          -0.1029226420138155,
+          -0.6315528254301396
+        ],
+        [
+          -0.44287712287279374,
+          0.09867463830325997,
+          0.8911358873884706,
+          -1.8967020486650294
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.004547919741309988
+    },
+    {
+      "accepted": false,
+      "ambiguous": true,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0002831250000001617,
+      "frame": "keyframe_000039.pcd",
+      "hessianCondition": 1715.4293909544838,
+      "hessianMinEigenvalue": 9568.566779661935,
+      "initializationTimeS": 0.029469707999999928,
+      "iterations": 1,
+      "numInliers": 3085,
+      "rankingScore": 0.05533867134232631,
+      "rawPointCount": 38864,
+      "reason": "ambiguous",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.059217688689523054,
+      "sourceFrameCount": 7,
+      "sourceFrames": [
+        "keyframe_000033.pcd",
+        "keyframe_000034.pcd",
+        "keyframe_000035.pcd",
+        "keyframe_000036.pcd",
+        "keyframe_000037.pcd",
+        "keyframe_000038.pcd",
+        "keyframe_000039.pcd"
+      ],
+      "transform": [
+        [
+          -0.7240491745831532,
+          0.5486182386945441,
+          -0.41805600217811933,
+          -7.953279148780773
+        ],
+        [
+          -0.5492593997223842,
+          -0.8252162637763248,
+          -0.1316519267449212,
+          -0.6503722212035549
+        ],
+        [
+          -0.4172132603382362,
+          0.13429871991475173,
+          0.8988308791019576,
+          -1.8920526090698264
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.002800928976766298
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004237910000000067,
+      "frame": "keyframe_000040.pcd",
+      "hessianCondition": 1745.5750615091717,
+      "hessianMinEigenvalue": 10133.89150507065,
+      "initializationTimeS": 0.031075167000000015,
+      "iterations": 2,
+      "numInliers": 3290,
+      "rankingScore": 0.05864568983655411,
+      "rawPointCount": 44639,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.06369494753678884,
+      "sourceFrameCount": 8,
+      "sourceFrames": [
+        "keyframe_000033.pcd",
+        "keyframe_000034.pcd",
+        "keyframe_000035.pcd",
+        "keyframe_000036.pcd",
+        "keyframe_000037.pcd",
+        "keyframe_000038.pcd",
+        "keyframe_000039.pcd",
+        "keyframe_000040.pcd"
+      ],
+      "transform": [
+        [
+          -0.6035657005049645,
+          0.6877571854105998,
+          -0.4033590200925739,
+          -7.929840557104884
+        ],
+        [
+          -0.6752404650324487,
+          -0.7099368158382175,
+          -0.2001000547232692,
+          -0.6771464524609401
+        ],
+        [
+          -0.42397966880112836,
+          0.15159080260221075,
+          0.892894993271719,
+          -1.893095850877475
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.004927122378719713
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00046229100000005907,
+      "frame": "keyframe_000041.pcd",
+      "hessianCondition": 1512.321939247084,
+      "hessianMinEigenvalue": 11611.838882577993,
+      "initializationTimeS": 0.031639541999999965,
+      "iterations": 2,
+      "numInliers": 3507,
+      "rankingScore": 0.05729321282294224,
+      "rawPointCount": 50325,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.05263870480035942,
+      "sourceFrameCount": 9,
+      "sourceFrames": [
+        "keyframe_000033.pcd",
+        "keyframe_000034.pcd",
+        "keyframe_000035.pcd",
+        "keyframe_000036.pcd",
+        "keyframe_000037.pcd",
+        "keyframe_000038.pcd",
+        "keyframe_000039.pcd",
+        "keyframe_000040.pcd",
+        "keyframe_000041.pcd"
+      ],
+      "transform": [
+        [
+          -0.44034490943366034,
+          0.8127561010959143,
+          -0.3814759243611967,
+          -7.8929955014942585
+        ],
+        [
+          -0.79161638825134,
+          -0.5519296450410278,
+          -0.26213958262114684,
+          -0.7104163934818659
+        ],
+        [
+          -0.42360341663844686,
+          0.18655076267936543,
+          0.8864304588381319,
+          -1.8965094291458857
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.004636502687900671
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00046066599999994295,
+      "frame": "keyframe_000042.pcd",
+      "hessianCondition": 1514.3104275552714,
+      "hessianMinEigenvalue": 11819.06317750059,
+      "initializationTimeS": 0.030739083999999917,
+      "iterations": 2,
+      "numInliers": 3626,
+      "rankingScore": 0.057001766311846835,
+      "rawPointCount": 55859,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.04808413944814734,
+      "sourceFrameCount": 10,
+      "sourceFrames": [
+        "keyframe_000033.pcd",
+        "keyframe_000034.pcd",
+        "keyframe_000035.pcd",
+        "keyframe_000036.pcd",
+        "keyframe_000037.pcd",
+        "keyframe_000038.pcd",
+        "keyframe_000039.pcd",
+        "keyframe_000040.pcd",
+        "keyframe_000041.pcd",
+        "keyframe_000042.pcd"
+      ],
+      "transform": [
+        [
+          -0.3029661932119358,
+          0.8961317130968137,
+          -0.32428296062673184,
+          -7.86707667793918
+        ],
+        [
+          -0.8767517255614453,
+          -0.39546128335765085,
+          -0.2737093076425197,
+          -0.7187381336323383
+        ],
+        [
+          -0.3735209465287,
+          0.20139097831653285,
+          0.9054964253695394,
+          -1.8789501435055393
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.001859500020755945
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004557910000000387,
+      "frame": "keyframe_000043.pcd",
+      "hessianCondition": 1496.50830689668,
+      "hessianMinEigenvalue": 12222.98792486643,
+      "initializationTimeS": 0.031226417000000062,
+      "iterations": 2,
+      "numInliers": 3717,
+      "rankingScore": 0.054647875304576675,
+      "rawPointCount": 61597,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.03989230844512031,
+      "sourceFrameCount": 11,
+      "sourceFrames": [
+        "keyframe_000033.pcd",
+        "keyframe_000034.pcd",
+        "keyframe_000035.pcd",
+        "keyframe_000036.pcd",
+        "keyframe_000037.pcd",
+        "keyframe_000038.pcd",
+        "keyframe_000039.pcd",
+        "keyframe_000040.pcd",
+        "keyframe_000041.pcd",
+        "keyframe_000042.pcd",
+        "keyframe_000043.pcd"
+      ],
+      "transform": [
+        [
+          -0.16510137506978526,
+          0.9440964516096689,
+          -0.2853479034583916,
+          -7.839483946170733
+        ],
+        [
+          -0.9258853797104264,
+          -0.2480476489225857,
+          -0.28497127487249857,
+          -0.7323207826965707
+        ],
+        [
+          -0.33982024599565225,
+          0.21715030260630794,
+          0.91507810950183,
+          -1.872407637038589
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.002272715722944913
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004467080000001289,
+      "frame": "keyframe_000044.pcd",
+      "hessianCondition": 1495.1244525167722,
+      "hessianMinEigenvalue": 11784.525756723771,
+      "initializationTimeS": 0.03148974999999998,
+      "iterations": 2,
+      "numInliers": 3761,
+      "rankingScore": 0.0553471314846493,
+      "rawPointCount": 61877,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.04116033675966397,
+      "sourceFrameCount": 11,
+      "sourceFrames": [
+        "keyframe_000034.pcd",
+        "keyframe_000035.pcd",
+        "keyframe_000036.pcd",
+        "keyframe_000037.pcd",
+        "keyframe_000038.pcd",
+        "keyframe_000039.pcd",
+        "keyframe_000040.pcd",
+        "keyframe_000041.pcd",
+        "keyframe_000042.pcd",
+        "keyframe_000043.pcd",
+        "keyframe_000044.pcd"
+      ],
+      "transform": [
+        [
+          -0.0512950891922091,
+          0.9703975565871404,
+          -0.2360029575968715,
+          -7.818799210724904
+        ],
+        [
+          -0.9526820265205382,
+          -0.11844163769753496,
+          -0.27994380651167616,
+          -0.7395383072357488
+        ],
+        [
+          -0.2996093626198688,
+          0.21047603338440526,
+          0.9305557851097819,
+          -1.8639578377811807
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.0034760196491662697
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.000630208000000021,
+      "frame": "keyframe_000045.pcd",
+      "hessianCondition": 1550.1648765104499,
+      "hessianMinEigenvalue": 11781.993273102466,
+      "initializationTimeS": 0.031690540999999905,
+      "iterations": 3,
+      "numInliers": 3920,
+      "rankingScore": 0.053696511286560715,
+      "rawPointCount": 67516,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.03869845329905215,
+      "sourceFrameCount": 12,
+      "sourceFrames": [
+        "keyframe_000034.pcd",
+        "keyframe_000035.pcd",
+        "keyframe_000036.pcd",
+        "keyframe_000037.pcd",
+        "keyframe_000038.pcd",
+        "keyframe_000039.pcd",
+        "keyframe_000040.pcd",
+        "keyframe_000041.pcd",
+        "keyframe_000042.pcd",
+        "keyframe_000043.pcd",
+        "keyframe_000044.pcd",
+        "keyframe_000045.pcd"
+      ],
+      "transform": [
+        [
+          0.06396230094544639,
+          0.9766695177088599,
+          -0.20500116398720067,
+          -7.801059506138837
+        ],
+        [
+          -0.9584319405217341,
+          0.002882560605983455,
+          -0.285306688025531,
+          -0.7496972725611118
+        ],
+        [
+          -0.27805941711351695,
+          0.21472853565070435,
+          0.9362556363151019,
+          -1.86210066137519
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.008150411527416416
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00048466599999996696,
+      "frame": "keyframe_000046.pcd",
+      "hessianCondition": 1415.5097232165233,
+      "hessianMinEigenvalue": 13312.698328440354,
+      "initializationTimeS": 0.03219616699999994,
+      "iterations": 2,
+      "numInliers": 4066,
+      "rankingScore": 0.05341420470733141,
+      "rawPointCount": 73234,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.06121347816066669,
+      "sourceFrameCount": 13,
+      "sourceFrames": [
+        "keyframe_000034.pcd",
+        "keyframe_000035.pcd",
+        "keyframe_000036.pcd",
+        "keyframe_000037.pcd",
+        "keyframe_000038.pcd",
+        "keyframe_000039.pcd",
+        "keyframe_000040.pcd",
+        "keyframe_000041.pcd",
+        "keyframe_000042.pcd",
+        "keyframe_000043.pcd",
+        "keyframe_000044.pcd",
+        "keyframe_000045.pcd",
+        "keyframe_000046.pcd"
+      ],
+      "transform": [
+        [
+          0.18467652543472324,
+          0.9717210166387826,
+          -0.14714906311576864,
+          -7.7773816763133095
+        ],
+        [
+          -0.9431504183733029,
+          0.13312996683860148,
+          -0.3045385037262384,
+          -0.7301212288932947
+        ],
+        [
+          -0.2763365145535806,
+          0.1950248131701279,
+          0.9410650630919922,
+          -1.862434562306409
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.0068238350273770315
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.000679832999999963,
+      "frame": "keyframe_000047.pcd",
+      "hessianCondition": 1549.5668241883648,
+      "hessianMinEigenvalue": 12289.14178382892,
+      "initializationTimeS": 0.03294908299999988,
+      "iterations": 3,
+      "numInliers": 4171,
+      "rankingScore": 0.052194641813461166,
+      "rawPointCount": 78872,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.03682409841859987,
+      "sourceFrameCount": 14,
+      "sourceFrames": [
+        "keyframe_000034.pcd",
+        "keyframe_000035.pcd",
+        "keyframe_000036.pcd",
+        "keyframe_000037.pcd",
+        "keyframe_000038.pcd",
+        "keyframe_000039.pcd",
+        "keyframe_000040.pcd",
+        "keyframe_000041.pcd",
+        "keyframe_000042.pcd",
+        "keyframe_000043.pcd",
+        "keyframe_000044.pcd",
+        "keyframe_000045.pcd",
+        "keyframe_000046.pcd",
+        "keyframe_000047.pcd"
+      ],
+      "transform": [
+        [
+          0.2968003894438903,
+          0.9447464252913853,
+          -0.13915358682083756,
+          -7.751695362711883
+        ],
+        [
+          -0.9262753113514602,
+          0.24938344665988346,
+          -0.2825277758253037,
+          -0.7317579713493444
+        ],
+        [
+          -0.23221450516001563,
+          0.21274888585181,
+          0.9491123933244695,
+          -1.8603284838823326
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.0028508649720272476
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0005441669999999288,
+      "frame": "keyframe_000048.pcd",
+      "hessianCondition": 1466.5543740051505,
+      "hessianMinEigenvalue": 13209.708094528472,
+      "initializationTimeS": 0.03346983300000006,
+      "iterations": 2,
+      "numInliers": 4304,
+      "rankingScore": 0.05321963404201433,
+      "rawPointCount": 84715,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.04263484196588103,
+      "sourceFrameCount": 15,
+      "sourceFrames": [
+        "keyframe_000034.pcd",
+        "keyframe_000035.pcd",
+        "keyframe_000036.pcd",
+        "keyframe_000037.pcd",
+        "keyframe_000038.pcd",
+        "keyframe_000039.pcd",
+        "keyframe_000040.pcd",
+        "keyframe_000041.pcd",
+        "keyframe_000042.pcd",
+        "keyframe_000043.pcd",
+        "keyframe_000044.pcd",
+        "keyframe_000045.pcd",
+        "keyframe_000046.pcd",
+        "keyframe_000047.pcd",
+        "keyframe_000048.pcd"
+      ],
+      "transform": [
+        [
+          0.4056096554643906,
+          0.9076727583922433,
+          -0.10775421600417666,
+          -7.734601486724679
+        ],
+        [
+          -0.8903801750610704,
+          0.36570052576043705,
+          -0.27108350985767976,
+          -0.7191051172292303
+        ],
+        [
+          -0.20664934370153998,
+          0.2058963067448183,
+          0.9565054937722873,
+          -1.8524482937225542
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.0037110745657946867
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0005041669999998888,
+      "frame": "keyframe_000049.pcd",
+      "hessianCondition": 1399.449331766045,
+      "hessianMinEigenvalue": 14031.208517229015,
+      "initializationTimeS": 0.034148124999999974,
+      "iterations": 2,
+      "numInliers": 4426,
+      "rankingScore": 0.053837660028435715,
+      "rawPointCount": 90429,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.06085654109087893,
+      "sourceFrameCount": 16,
+      "sourceFrames": [
+        "keyframe_000034.pcd",
+        "keyframe_000035.pcd",
+        "keyframe_000036.pcd",
+        "keyframe_000037.pcd",
+        "keyframe_000038.pcd",
+        "keyframe_000039.pcd",
+        "keyframe_000040.pcd",
+        "keyframe_000041.pcd",
+        "keyframe_000042.pcd",
+        "keyframe_000043.pcd",
+        "keyframe_000044.pcd",
+        "keyframe_000045.pcd",
+        "keyframe_000046.pcd",
+        "keyframe_000047.pcd",
+        "keyframe_000048.pcd",
+        "keyframe_000049.pcd"
+      ],
+      "transform": [
+        [
+          0.5277298569198007,
+          0.8460311435320277,
+          -0.07571329004406471,
+          -7.71561003730432
+        ],
+        [
+          -0.8313172249139313,
+          0.49613118480411617,
+          -0.250530475244558,
+          -0.7111067505132599
+        ],
+        [
+          -0.17439286016579633,
+          0.19515417402339574,
+          0.965143501601932,
+          -1.8461397931080001
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.005667181283852756
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0005464160000001606,
+      "frame": "keyframe_000050.pcd",
+      "hessianCondition": 1368.6093347868352,
+      "hessianMinEigenvalue": 14575.394761996948,
+      "initializationTimeS": 0.034050499999999984,
+      "iterations": 2,
+      "numInliers": 4569,
+      "rankingScore": 0.05115512543093191,
+      "rawPointCount": 96171,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.056461209069608206,
+      "sourceFrameCount": 17,
+      "sourceFrames": [
+        "keyframe_000034.pcd",
+        "keyframe_000035.pcd",
+        "keyframe_000036.pcd",
+        "keyframe_000037.pcd",
+        "keyframe_000038.pcd",
+        "keyframe_000039.pcd",
+        "keyframe_000040.pcd",
+        "keyframe_000041.pcd",
+        "keyframe_000042.pcd",
+        "keyframe_000043.pcd",
+        "keyframe_000044.pcd",
+        "keyframe_000045.pcd",
+        "keyframe_000046.pcd",
+        "keyframe_000047.pcd",
+        "keyframe_000048.pcd",
+        "keyframe_000049.pcd",
+        "keyframe_000050.pcd"
+      ],
+      "transform": [
+        [
+          0.626643193560924,
+          0.7773664826530122,
+          -0.05495142956694138,
+          -7.693094860599176
+        ],
+        [
+          -0.7665416306814427,
+          0.6021346566219269,
+          -0.22326617237510188,
+          -0.6951969558346619
+        ],
+        [
+          -0.14047147894145978,
+          0.18203078569977732,
+          0.9732073554292127,
+          -1.8407954687388823
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.0060694111983183065
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0005567920000000282,
+      "frame": "keyframe_000051.pcd",
+      "hessianCondition": 1181.8484505565532,
+      "hessianMinEigenvalue": 14159.433845630794,
+      "initializationTimeS": 0.03346899999999997,
+      "iterations": 2,
+      "numInliers": 4447,
+      "rankingScore": 0.05572132253073406,
+      "rawPointCount": 74234,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.038197696529042535,
+      "sourceFrameCount": 13,
+      "sourceFrames": [
+        "keyframe_000039.pcd",
+        "keyframe_000040.pcd",
+        "keyframe_000041.pcd",
+        "keyframe_000042.pcd",
+        "keyframe_000043.pcd",
+        "keyframe_000044.pcd",
+        "keyframe_000045.pcd",
+        "keyframe_000046.pcd",
+        "keyframe_000047.pcd",
+        "keyframe_000048.pcd",
+        "keyframe_000049.pcd",
+        "keyframe_000050.pcd",
+        "keyframe_000051.pcd"
+      ],
+      "transform": [
+        [
+          0.697497716433664,
+          0.7154967626916353,
+          -0.03951351854256909,
+          -7.574490075045006
+        ],
+        [
+          -0.7072820616131081,
+          0.6785359628480848,
+          -0.19834573966217167,
+          -0.8007986719155508
+        ],
+        [
+          -0.11510439127216389,
+          0.16629290333508684,
+          0.9793353099987012,
+          -1.824569337772298
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.0041107056336840975
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00046233299999998145,
+      "frame": "keyframe_000052.pcd",
+      "hessianCondition": 903.4918543875341,
+      "hessianMinEigenvalue": 13860.870392085271,
+      "initializationTimeS": 0.032740042000000136,
+      "iterations": 2,
+      "numInliers": 3999,
+      "rankingScore": 0.05443496511172153,
+      "rawPointCount": 45847,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.07515623560451815,
+      "sourceFrameCount": 8,
+      "sourceFrames": [
+        "keyframe_000045.pcd",
+        "keyframe_000046.pcd",
+        "keyframe_000047.pcd",
+        "keyframe_000048.pcd",
+        "keyframe_000049.pcd",
+        "keyframe_000050.pcd",
+        "keyframe_000051.pcd",
+        "keyframe_000052.pcd"
+      ],
+      "transform": [
+        [
+          0.7055405425863305,
+          0.7077257764847728,
+          -0.036561838930946694,
+          -7.388160084537237
+        ],
+        [
+          -0.698723889411819,
+          0.6860991454848137,
+          -0.20261512512699623,
+          -1.0016536671568943
+        ],
+        [
+          -0.11831090031018686,
+          0.16849981562017766,
+          0.9785756705558128,
+          -1.7868639775093802
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.006142543005143213
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00038920800000008526,
+      "frame": "keyframe_000053.pcd",
+      "hessianCondition": 628.5454878408874,
+      "hessianMinEigenvalue": 11436.515266235932,
+      "initializationTimeS": 0.030286291000000132,
+      "iterations": 2,
+      "numInliers": 2943,
+      "rankingScore": 0.052485768092065614,
+      "rawPointCount": 17332,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.1116673891223348,
+      "sourceFrameCount": 3,
+      "sourceFrames": [
+        "keyframe_000051.pcd",
+        "keyframe_000052.pcd",
+        "keyframe_000053.pcd"
+      ],
+      "transform": [
+        [
+          0.7203509008757534,
+          0.6921259702915785,
+          -0.0453455715084916,
+          -7.218224216377379
+        ],
+        [
+          -0.6868352483355403,
+          0.7026741828865134,
+          -0.18575880692076746,
+          -1.1742058037375436
+        ],
+        [
+          -0.09670533207299088,
+          0.16495646077893172,
+          0.9815484933491265,
+          -1.7406338614405972
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.011620113711154808
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00040904099999994337,
+      "frame": "keyframe_000054.pcd",
+      "hessianCondition": 605.5878841248579,
+      "hessianMinEigenvalue": 14151.092544121992,
+      "initializationTimeS": 0.032176333,
+      "iterations": 2,
+      "numInliers": 3337,
+      "rankingScore": 0.05440129013474739,
+      "rawPointCount": 23001,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.13412741170194337,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000051.pcd",
+        "keyframe_000052.pcd",
+        "keyframe_000053.pcd",
+        "keyframe_000054.pcd"
+      ],
+      "transform": [
+        [
+          0.7292137529486774,
+          0.6834485680843932,
+          -0.033843127720398825,
+          -7.011980260353151
+        ],
+        [
+          -0.6772293046015117,
+          0.7137261141457821,
+          -0.17876102196876054,
+          -1.3590658036783028
+        ],
+        [
+          -0.09801924045543242,
+          0.1532745535624066,
+          0.9833102967684133,
+          -1.6936406754339148
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.013736093597328532
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004187920000000567,
+      "frame": "keyframe_000055.pcd",
+      "hessianCondition": 726.3625522434506,
+      "hessianMinEigenvalue": 13715.966359980806,
+      "initializationTimeS": 0.032035333000000055,
+      "iterations": 2,
+      "numInliers": 3391,
+      "rankingScore": 0.05536110104487049,
+      "rawPointCount": 22913,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.09796503373648781,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000052.pcd",
+        "keyframe_000053.pcd",
+        "keyframe_000054.pcd",
+        "keyframe_000055.pcd"
+      ],
+      "transform": [
+        [
+          0.8391336231973557,
+          0.5439246983443309,
+          0.0008276174881946701,
+          -6.975616515693974
+        ],
+        [
+          -0.5391240698795065,
+          0.8319273045807064,
+          -0.13130954713819526,
+          -1.3457576647245804
+        ],
+        [
+          -0.0721110234030512,
+          0.10974006754193885,
+          0.9913410704089964,
+          -1.6766839059622407
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.01077567144684284
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00045216700000016985,
+      "frame": "keyframe_000056.pcd",
+      "hessianCondition": 805.064125548504,
+      "hessianMinEigenvalue": 14639.975574379552,
+      "initializationTimeS": 0.032834083000000014,
+      "iterations": 2,
+      "numInliers": 3733,
+      "rankingScore": 0.05435554128695972,
+      "rawPointCount": 28562,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.1354236445020366,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000052.pcd",
+        "keyframe_000053.pcd",
+        "keyframe_000054.pcd",
+        "keyframe_000055.pcd",
+        "keyframe_000056.pcd"
+      ],
+      "transform": [
+        [
+          0.9098436678883862,
+          0.4143672978773183,
+          0.022005509611407504,
+          -6.963303621269424
+        ],
+        [
+          -0.4109793361812008,
+          0.9071866254001698,
+          -0.09004672080154363,
+          -1.3191812292372824
+        ],
+        [
+          -0.05727552038583274,
+          0.07288462900297256,
+          0.9956944037301955,
+          -1.6714800236823446
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.014401919389419345
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004608749999999162,
+      "frame": "keyframe_000057.pcd",
+      "hessianCondition": 924.2081081480477,
+      "hessianMinEigenvalue": 14476.505469230482,
+      "initializationTimeS": 0.033011875000000135,
+      "iterations": 2,
+      "numInliers": 3925,
+      "rankingScore": 0.0530001894961394,
+      "rawPointCount": 34236,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.12468377969811537,
+      "sourceFrameCount": 6,
+      "sourceFrames": [
+        "keyframe_000052.pcd",
+        "keyframe_000053.pcd",
+        "keyframe_000054.pcd",
+        "keyframe_000055.pcd",
+        "keyframe_000056.pcd",
+        "keyframe_000057.pcd"
+      ],
+      "transform": [
+        [
+          0.9698184108632498,
+          0.24114060126402762,
+          0.03610346759943705,
+          -6.954201512786333
+        ],
+        [
+          -0.2394101911997327,
+          0.9698084022756247,
+          -0.04641576483596641,
+          -1.2842856172347854
+        ],
+        [
+          -0.046206171669894464,
+          0.036371325211264696,
+          0.9982695609914132,
+          -1.6696943635156212
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.013356624758478488
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00034266600000032454,
+      "frame": "keyframe_000058.pcd",
+      "hessianCondition": 976.8979188228325,
+      "hessianMinEigenvalue": 15582.364679356759,
+      "initializationTimeS": 0.03306208399999999,
+      "iterations": 1,
+      "numInliers": 4113,
+      "rankingScore": 0.05451612695201414,
+      "rawPointCount": 39916,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.1279370845929255,
+      "sourceFrameCount": 7,
+      "sourceFrames": [
+        "keyframe_000052.pcd",
+        "keyframe_000053.pcd",
+        "keyframe_000054.pcd",
+        "keyframe_000055.pcd",
+        "keyframe_000056.pcd",
+        "keyframe_000057.pcd",
+        "keyframe_000058.pcd"
+      ],
+      "transform": [
+        [
+          0.9960377435956677,
+          0.06969764536344522,
+          0.05523632467536859,
+          -6.9552693476004785
+        ],
+        [
+          -0.06983909053326635,
+          0.9975580693519674,
+          0.0006322216873929401,
+          -1.262465783575301
+        ],
+        [
+          -0.055057377038300125,
+          -0.004487371342691069,
+          0.9984731086674771,
+          -1.6745352453701852
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.012036882738581766
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0006284590000000811,
+      "frame": "keyframe_000059.pcd",
+      "hessianCondition": 1008.0354981102047,
+      "hessianMinEigenvalue": 14739.435747504514,
+      "initializationTimeS": 0.03360116599999996,
+      "iterations": 3,
+      "numInliers": 3895,
+      "rankingScore": 0.054120903818184574,
+      "rawPointCount": 34184,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.10749876776218283,
+      "sourceFrameCount": 6,
+      "sourceFrames": [
+        "keyframe_000054.pcd",
+        "keyframe_000055.pcd",
+        "keyframe_000056.pcd",
+        "keyframe_000057.pcd",
+        "keyframe_000058.pcd",
+        "keyframe_000059.pcd"
+      ],
+      "transform": [
+        [
+          0.9992564211873372,
+          -0.019997257657727183,
+          0.03296535153831265,
+          -6.792142990333904
+        ],
+        [
+          0.02036511810529496,
+          0.999733612297823,
+          -0.010861234115113,
+          -1.2366089527444473
+        ],
+        [
+          -0.0327393750769841,
+          0.011524501209005942,
+          0.9993974780793933,
+          -1.6459249515827907
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.00908414395605037
+    },
+    {
+      "accepted": false,
+      "ambiguous": false,
+      "candidateCount": 0,
+      "frame": "keyframe_000060.pcd",
+      "initializationTimeS": 0.0,
+      "rawPointCount": 0,
+      "reason": "insufficient_accumulated_frames",
+      "refinedCandidateCount": 0,
+      "sourceFrameCount": 2,
+      "sourceFrames": [
+        "keyframe_000059.pcd",
+        "keyframe_000060.pcd"
+      ]
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00040220799999968193,
+      "frame": "keyframe_000061.pcd",
+      "hessianCondition": 701.5954378315652,
+      "hessianMinEigenvalue": 13520.608702250134,
+      "initializationTimeS": 0.032424457999999934,
+      "iterations": 2,
+      "numInliers": 3220,
+      "rankingScore": 0.05554643332704449,
+      "rawPointCount": 17422,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.0725300634929199,
+      "sourceFrameCount": 3,
+      "sourceFrames": [
+        "keyframe_000059.pcd",
+        "keyframe_000060.pcd",
+        "keyframe_000061.pcd"
+      ],
+      "transform": [
+        [
+          0.9991265418225712,
+          -0.03230666701549797,
+          0.026503446795076737,
+          -6.30273729062655
+        ],
+        [
+          0.031836956577121156,
+          0.9993317489276992,
+          0.017957276547756355,
+          -1.2018792089832169
+        ],
+        [
+          -0.02706587559226982,
+          -0.01709780253295245,
+          0.9994874203945584,
+          -1.5159882765171282
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.008130253635785286
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00045337499999975606,
+      "frame": "keyframe_000062.pcd",
+      "hessianCondition": 663.2414378993499,
+      "hessianMinEigenvalue": 16655.445441832235,
+      "initializationTimeS": 0.03252100000000002,
+      "iterations": 2,
+      "numInliers": 3613,
+      "rankingScore": 0.05657712744513644,
+      "rawPointCount": 23168,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.03148530309461929,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000059.pcd",
+        "keyframe_000060.pcd",
+        "keyframe_000061.pcd",
+        "keyframe_000062.pcd"
+      ],
+      "transform": [
+        [
+          0.9976738560610767,
+          -0.06336064489600507,
+          0.025145687713496588,
+          -6.040649369063338
+        ],
+        [
+          0.06361874291372878,
+          0.9979281053551766,
+          -0.009599588132006353,
+          -1.1764727732939355
+        ],
+        [
+          -0.024485352403002637,
+          0.011176995150290766,
+          0.9996377055199102,
+          -1.459789304157667
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.009528837776626869
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004446250000000873,
+      "frame": "keyframe_000063.pcd",
+      "hessianCondition": 450.4714743399062,
+      "hessianMinEigenvalue": 22449.820960025063,
+      "initializationTimeS": 0.031922166999999835,
+      "iterations": 2,
+      "numInliers": 3621,
+      "rankingScore": 0.05778349996342261,
+      "rawPointCount": 22959,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.04862691772971651,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000060.pcd",
+        "keyframe_000061.pcd",
+        "keyframe_000062.pcd",
+        "keyframe_000063.pcd"
+      ],
+      "transform": [
+        [
+          0.9978758755610759,
+          -0.05978066439999121,
+          0.025884534709184816,
+          -5.76975622702649
+        ],
+        [
+          0.059265602130462884,
+          0.9980372635031589,
+          0.020228916511760613,
+          -1.160120578563444
+        ],
+        [
+          -0.02704302825737235,
+          -0.018651885240418335,
+          0.9994602452322199,
+          -1.3989904150731365
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.012730571132491923
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004994160000002523,
+      "frame": "keyframe_000064.pcd",
+      "hessianCondition": 409.6065759666422,
+      "hessianMinEigenvalue": 24697.643117605865,
+      "initializationTimeS": 0.03282312499999973,
+      "iterations": 2,
+      "numInliers": 3881,
+      "rankingScore": 0.05596661267005875,
+      "rawPointCount": 28596,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.04575012236728566,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000060.pcd",
+        "keyframe_000061.pcd",
+        "keyframe_000062.pcd",
+        "keyframe_000063.pcd",
+        "keyframe_000064.pcd"
+      ],
+      "transform": [
+        [
+          0.9964495894839817,
+          -0.07393292529279007,
+          0.0402757765270311,
+          -5.510727537292021
+        ],
+        [
+          0.07334639040817664,
+          0.9971805198196703,
+          0.015853009375628148,
+          -1.1355116300474575
+        ],
+        [
+          -0.04133427913119993,
+          -0.012842641855286281,
+          0.9990628328182771,
+          -1.3407218085512542
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.011364537028898843
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0006075409999999337,
+      "frame": "keyframe_000065.pcd",
+      "hessianCondition": 291.63080627600766,
+      "hessianMinEigenvalue": 24926.74305763606,
+      "initializationTimeS": 0.032225625000000147,
+      "iterations": 3,
+      "numInliers": 3780,
+      "rankingScore": 0.056017578246469364,
+      "rawPointCount": 28514,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.05257983492141068,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000061.pcd",
+        "keyframe_000062.pcd",
+        "keyframe_000063.pcd",
+        "keyframe_000064.pcd",
+        "keyframe_000065.pcd"
+      ],
+      "transform": [
+        [
+          0.9955027139215007,
+          -0.09396430549985367,
+          0.012043914100365987,
+          -5.245971734633635
+        ],
+        [
+          0.09418169700005098,
+          0.9953742572642887,
+          -0.01897092316564506,
+          -1.1190024686454108
+        ],
+        [
+          -0.010205612432255763,
+          0.020019921765491236,
+          0.9997474922236045,
+          -1.2859200807175195
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.009189452473149586
+    },
+    {
+      "accepted": false,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "frame": "keyframe_000066.pcd",
+      "initializationTimeS": 0.032254167000000056,
+      "rawPointCount": 28306,
+      "reason": "no_converged_candidate",
+      "refinedCandidateCount": 8,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000062.pcd",
+        "keyframe_000063.pcd",
+        "keyframe_000064.pcd",
+        "keyframe_000065.pcd",
+        "keyframe_000066.pcd"
+      ]
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0005464159999997165,
+      "frame": "keyframe_000067.pcd",
+      "hessianCondition": 205.57623174385773,
+      "hessianMinEigenvalue": 18612.91817178801,
+      "initializationTimeS": 0.03067008299999996,
+      "iterations": 3,
+      "numInliers": 3155,
+      "rankingScore": 0.04989291975119005,
+      "rawPointCount": 22643,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.10787507472612891,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000064.pcd",
+        "keyframe_000065.pcd",
+        "keyframe_000066.pcd",
+        "keyframe_000067.pcd"
+      ],
+      "transform": [
+        [
+          0.9932548559538071,
+          -0.11431773218955954,
+          0.01939709337034861,
+          -4.752484889768815
+        ],
+        [
+          0.1139948794200382,
+          0.9933357287232537,
+          0.01700874798018134,
+          -1.0359360514368363
+        ],
+        [
+          -0.021212227374626302,
+          -0.014682852205157464,
+          0.9996671722433068,
+          -1.1661668519450155
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.004825967375442746
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00039891699999961006,
+      "frame": "keyframe_000068.pcd",
+      "hessianCondition": 201.39054509510942,
+      "hessianMinEigenvalue": 20505.511378858522,
+      "initializationTimeS": 0.02965450000000036,
+      "iterations": 2,
+      "numInliers": 3187,
+      "rankingScore": 0.05073961625906444,
+      "rawPointCount": 22733,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.15111383970538808,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000065.pcd",
+        "keyframe_000066.pcd",
+        "keyframe_000067.pcd",
+        "keyframe_000068.pcd"
+      ],
+      "transform": [
+        [
+          0.9878849795950307,
+          -0.15502170187555714,
+          0.007179069447427675,
+          -4.51150843268591
+        ],
+        [
+          0.15462895151002296,
+          0.9871959619923689,
+          0.039166567131576416,
+          -0.9603318792755062
+        ],
+        [
+          -0.013158816262723604,
+          -0.03758197139011139,
+          0.999206905991445,
+          -1.110266853276358
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.0038129247635334813
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00039970800000022066,
+      "frame": "keyframe_000069.pcd",
+      "hessianCondition": 216.63497233458799,
+      "hessianMinEigenvalue": 23984.198891077765,
+      "initializationTimeS": 0.02982637499999985,
+      "iterations": 2,
+      "numInliers": 3191,
+      "rankingScore": 0.052120100192580066,
+      "rawPointCount": 22851,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.18933942829986736,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000066.pcd",
+        "keyframe_000067.pcd",
+        "keyframe_000068.pcd",
+        "keyframe_000069.pcd"
+      ],
+      "transform": [
+        [
+          0.9849458946222357,
+          -0.17175249618947447,
+          -0.019561817898359864,
+          -4.245594942934441
+        ],
+        [
+          0.1722895908326129,
+          0.9845821734583642,
+          0.030236411803232142,
+          -0.9089304627280445
+        ],
+        [
+          0.014067037980145875,
+          -0.0331515272753513,
+          0.9993513369590176,
+          -1.0417129895811215
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.005233166746723284
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00040841599999996703,
+      "frame": "keyframe_000070.pcd",
+      "hessianCondition": 263.4020059371839,
+      "hessianMinEigenvalue": 24581.426370596106,
+      "initializationTimeS": 0.02981508399999999,
+      "iterations": 2,
+      "numInliers": 3172,
+      "rankingScore": 0.053311530897184274,
+      "rawPointCount": 22924,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.29719026355575534,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000067.pcd",
+        "keyframe_000068.pcd",
+        "keyframe_000069.pcd",
+        "keyframe_000070.pcd"
+      ],
+      "transform": [
+        [
+          0.983374306958183,
+          -0.1815468606614998,
+          -0.0039635588134484465,
+          -3.992105091618274
+        ],
+        [
+          0.1815704738847525,
+          0.9827125770787332,
+          0.036168409759648044,
+          -0.8485953743691269
+        ],
+        [
+          -0.0026712221510158045,
+          -0.03628675013320141,
+          0.9993378489464865,
+          -0.97496452046701
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.004314087785058456
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00042108299999998877,
+      "frame": "keyframe_000071.pcd",
+      "hessianCondition": 269.3979826525602,
+      "hessianMinEigenvalue": 27117.981057338213,
+      "initializationTimeS": 0.03010470800000009,
+      "iterations": 2,
+      "numInliers": 3188,
+      "rankingScore": 0.050899888818863086,
+      "rawPointCount": 22762,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.28446935199994233,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000068.pcd",
+        "keyframe_000069.pcd",
+        "keyframe_000070.pcd",
+        "keyframe_000071.pcd"
+      ],
+      "transform": [
+        [
+          0.978927908170166,
+          -0.20330793658458188,
+          0.019132002699742103,
+          -3.726999415716741
+        ],
+        [
+          0.20258872754233556,
+          0.97867105002349,
+          0.034070270305607164,
+          -0.7879862648311604
+        ],
+        [
+          -0.02565069352592079,
+          -0.02947641035878285,
+          0.9992362999581232,
+          -0.922453192856139
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.0027505935792651068
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00040120799999998624,
+      "frame": "keyframe_000072.pcd",
+      "hessianCondition": 260.13915669189697,
+      "hessianMinEigenvalue": 29216.985197185764,
+      "initializationTimeS": 0.030401749999999783,
+      "iterations": 2,
+      "numInliers": 3126,
+      "rankingScore": 0.050525532561022324,
+      "rawPointCount": 22465,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.25842703779811654,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000069.pcd",
+        "keyframe_000070.pcd",
+        "keyframe_000071.pcd",
+        "keyframe_000072.pcd"
+      ],
+      "transform": [
+        [
+          0.9745964644394032,
+          -0.22341933386240073,
+          0.015669484953116233,
+          -3.4340258299783555
+        ],
+        [
+          0.22288264025418839,
+          0.9743761572590512,
+          0.030239590579355907,
+          -0.7103204737586177
+        ],
+        [
+          -0.022024081718357343,
+          -0.025978941886961537,
+          0.9994198489138074,
+          -0.8550745769531863
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.00664890671708049
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00044770800000026867,
+      "frame": "keyframe_000073.pcd",
+      "hessianCondition": 252.5787518636843,
+      "hessianMinEigenvalue": 34690.508457528165,
+      "initializationTimeS": 0.030416666999999897,
+      "iterations": 2,
+      "numInliers": 3361,
+      "rankingScore": 0.050665730245528076,
+      "rawPointCount": 28039,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.28163635707189116,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000069.pcd",
+        "keyframe_000070.pcd",
+        "keyframe_000071.pcd",
+        "keyframe_000072.pcd",
+        "keyframe_000073.pcd"
+      ],
+      "transform": [
+        [
+          0.9727533019198279,
+          -0.23131604316633705,
+          0.015617355023880803,
+          -3.189240730339061
+        ],
+        [
+          0.2297797929837191,
+          0.9708742362322245,
+          0.06785620205150455,
+          -0.6292829999924012
+        ],
+        [
+          -0.030858715793627287,
+          -0.06241879199699949,
+          0.9975728715563604,
+          -0.8084654299954032
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.0042406219292009835
+    },
+    {
+      "accepted": false,
+      "ambiguous": true,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0016402499999998987,
+      "frame": "keyframe_000074.pcd",
+      "hessianCondition": 2071.62179055142,
+      "hessianMinEigenvalue": 2641.2678133716495,
+      "initializationTimeS": 0.031041499999999722,
+      "iterations": 13,
+      "numInliers": 2675,
+      "rankingScore": 0.10533778224964006,
+      "rawPointCount": 27826,
+      "reason": "ambiguous",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.16339064809765036,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000070.pcd",
+        "keyframe_000071.pcd",
+        "keyframe_000072.pcd",
+        "keyframe_000073.pcd",
+        "keyframe_000074.pcd"
+      ],
+      "transform": [
+        [
+          0.9694239956631496,
+          -0.24474599685273,
+          0.01779083070175912,
+          -2.706368486939518
+        ],
+        [
+          0.2433158202754252,
+          0.9681038407994371,
+          0.05976926495345092,
+          -2.6733060706608467
+        ],
+        [
+          -0.03185165986557283,
+          -0.05361296908344405,
+          0.9980536665479792,
+          -0.7230519664313002
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 2.115882627826324
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0005153330000000622,
+      "frame": "keyframe_000075.pcd",
+      "hessianCondition": 231.36818978487292,
+      "hessianMinEigenvalue": 28357.222055111328,
+      "initializationTimeS": 0.02933562500000031,
+      "iterations": 3,
+      "numInliers": 3083,
+      "rankingScore": 0.048461447485586,
+      "rawPointCount": 27731,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.2046092265014879,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000071.pcd",
+        "keyframe_000072.pcd",
+        "keyframe_000073.pcd",
+        "keyframe_000074.pcd",
+        "keyframe_000075.pcd"
+      ],
+      "transform": [
+        [
+          0.9657871369492665,
+          -0.2591172574409209,
+          0.010651431811472963,
+          -2.71364068204439
+        ],
+        [
+          0.25846076024415765,
+          0.9650868502687755,
+          0.042490079457525066,
+          -0.4729907150378205
+        ],
+        [
+          -0.021289469635267788,
+          -0.03828339502434787,
+          0.9990401093790271,
+          -0.6933093658699649
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.005766650367936931
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.000517625000000077,
+      "frame": "keyframe_000076.pcd",
+      "hessianCondition": 181.29378455828413,
+      "hessianMinEigenvalue": 33405.27841396489,
+      "initializationTimeS": 0.028867458999999762,
+      "iterations": 3,
+      "numInliers": 3019,
+      "rankingScore": 0.05058568397382965,
+      "rawPointCount": 27888,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.19206979438356808,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000072.pcd",
+        "keyframe_000073.pcd",
+        "keyframe_000074.pcd",
+        "keyframe_000075.pcd",
+        "keyframe_000076.pcd"
+      ],
+      "transform": [
+        [
+          0.9836991621336103,
+          -0.1798155359068726,
+          -0.0015269132775403663,
+          -2.475277752500065
+        ],
+        [
+          0.17954611585919011,
+          0.9816842592883546,
+          0.06371190897589857,
+          -0.40188433984656835
+        ],
+        [
+          -0.009957444326291318,
+          -0.06294750282576045,
+          0.997967164384926,
+          -0.6244703588200862
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.00615448263391862
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004249579999999753,
+      "frame": "keyframe_000077.pcd",
+      "hessianCondition": 161.9191567387621,
+      "hessianMinEigenvalue": 41534.45613543232,
+      "initializationTimeS": 0.02936837499999978,
+      "iterations": 2,
+      "numInliers": 3310,
+      "rankingScore": 0.05032090734921763,
+      "rawPointCount": 33582,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.05985239869743779,
+      "sourceFrameCount": 6,
+      "sourceFrames": [
+        "keyframe_000072.pcd",
+        "keyframe_000073.pcd",
+        "keyframe_000074.pcd",
+        "keyframe_000075.pcd",
+        "keyframe_000076.pcd",
+        "keyframe_000077.pcd"
+      ],
+      "transform": [
+        [
+          0.9882471201373921,
+          -0.15282718126906336,
+          -0.0033885403205621374,
+          -2.2352984055162266
+        ],
+        [
+          0.1528470178622905,
+          0.9875521770431871,
+          0.037127977966306694,
+          -0.3867766851486286
+        ],
+        [
+          -0.002327803848240785,
+          -0.03720954558463119,
+          0.9993047738536173,
+          -0.5567270026805969
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.00833745792269619
+    },
+    {
+      "accepted": false,
+      "ambiguous": true,
+      "candidateCount": 117,
+      "converged": false,
+      "elapsedS": 0.003139333000000022,
+      "frame": "keyframe_000078.pcd",
+      "hessianCondition": 1581.9732297508797,
+      "hessianMinEigenvalue": 2510.4665365370365,
+      "initializationTimeS": 0.030932958000000177,
+      "iterations": 29,
+      "numInliers": 2319,
+      "rankingScore": null,
+      "rawPointCount": 28255,
+      "reason": "ambiguous",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 38.90188709771333,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000074.pcd",
+        "keyframe_000075.pcd",
+        "keyframe_000076.pcd",
+        "keyframe_000077.pcd",
+        "keyframe_000078.pcd"
+      ],
+      "transform": [
+        [
+          0.6731727386309556,
+          -0.7357659260539813,
+          -0.07407405768571247,
+          -2.9683162111107184
+        ],
+        [
+          0.734722286346776,
+          0.6541220773205202,
+          0.17974278819260742,
+          -0.6942719347955097
+        ],
+        [
+          -0.08379514251712,
+          -0.17542180599861107,
+          0.9809207735952588,
+          -0.7396071336695914
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 1.1206867623417904
+    },
+    {
+      "accepted": false,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": false,
+      "elapsedS": 0.002958500000000086,
+      "frame": "keyframe_000079.pcd",
+      "hessianCondition": 1676.1687550716795,
+      "hessianMinEigenvalue": 1702.6597384867168,
+      "initializationTimeS": 0.030275500000000122,
+      "iterations": 29,
+      "numInliers": 2042,
+      "rankingScore": null,
+      "rawPointCount": 28425,
+      "reason": "fine_registration_failed",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 50.19608786306095,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000075.pcd",
+        "keyframe_000076.pcd",
+        "keyframe_000077.pcd",
+        "keyframe_000078.pcd",
+        "keyframe_000079.pcd"
+      ],
+      "transform": [
+        [
+          0.5048549248887187,
+          -0.8564775542658595,
+          -0.1075532605474019,
+          -1.9163736872126111
+        ],
+        [
+          0.8521634805921542,
+          0.47464945589172397,
+          0.2202845804107859,
+          -1.3985600183635734
+        ],
+        [
+          -0.1376187020745059,
+          -0.20286471615453897,
+          0.9694880090949385,
+          -0.5198959109972765
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 1.1837550735328553
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.000391499999999656,
+      "frame": "keyframe_000080.pcd",
+      "hessianCondition": 169.92890959376098,
+      "hessianMinEigenvalue": 36434.45579483712,
+      "initializationTimeS": 0.028185625000000325,
+      "iterations": 2,
+      "numInliers": 3116,
+      "rankingScore": 0.04995275245074931,
+      "rawPointCount": 34181,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.050930076374845513,
+      "sourceFrameCount": 6,
+      "sourceFrames": [
+        "keyframe_000075.pcd",
+        "keyframe_000076.pcd",
+        "keyframe_000077.pcd",
+        "keyframe_000078.pcd",
+        "keyframe_000079.pcd",
+        "keyframe_000080.pcd"
+      ],
+      "transform": [
+        [
+          0.9948721044421348,
+          -0.0972144099649914,
+          0.027907961194543387,
+          -1.5933042737782728
+        ],
+        [
+          0.09624936515354254,
+          0.9947742834741399,
+          0.034061483321368914,
+          -0.24078237753548115
+        ],
+        [
+          -0.031073389104145234,
+          -0.031200696044646488,
+          0.9990300100877413,
+          -0.41243601383138384
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.0034737536025458912
+    },
+    {
+      "accepted": false,
+      "ambiguous": true,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004095830000001577,
+      "frame": "keyframe_000081.pcd",
+      "hessianCondition": 210.56475343041726,
+      "hessianMinEigenvalue": 33962.278316213225,
+      "initializationTimeS": 0.0278484579999998,
+      "iterations": 2,
+      "numInliers": 3065,
+      "rankingScore": 0.05138840323668503,
+      "rawPointCount": 34339,
+      "reason": "ambiguous",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.051021983659134316,
+      "sourceFrameCount": 6,
+      "sourceFrames": [
+        "keyframe_000076.pcd",
+        "keyframe_000077.pcd",
+        "keyframe_000078.pcd",
+        "keyframe_000079.pcd",
+        "keyframe_000080.pcd",
+        "keyframe_000081.pcd"
+      ],
+      "transform": [
+        [
+          0.9941454373001406,
+          -0.1033514976670558,
+          0.03151693870426207,
+          -1.3119892665941157
+        ],
+        [
+          0.10278835237258066,
+          0.9945218167492873,
+          0.018997647913021717,
+          -0.2114140317460468
+        ],
+        [
+          -0.03330771850250087,
+          -0.01564685079092636,
+          0.9993226565771861,
+          -0.35367241766888685
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.0036086319836429984
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0003794589999999154,
+      "frame": "keyframe_000082.pcd",
+      "hessianCondition": 244.4186632557528,
+      "hessianMinEigenvalue": 31612.652635618175,
+      "initializationTimeS": 0.02799291600000009,
+      "iterations": 2,
+      "numInliers": 2948,
+      "rankingScore": 0.0471426397987491,
+      "rawPointCount": 34290,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.021697721335708926,
+      "sourceFrameCount": 6,
+      "sourceFrames": [
+        "keyframe_000077.pcd",
+        "keyframe_000078.pcd",
+        "keyframe_000079.pcd",
+        "keyframe_000080.pcd",
+        "keyframe_000081.pcd",
+        "keyframe_000082.pcd"
+      ],
+      "transform": [
+        [
+          0.9937045402933602,
+          -0.11002524641267963,
+          0.02111236017576997,
+          -1.0642572709176525
+        ],
+        [
+          0.10997328488108642,
+          0.9939279869754019,
+          0.0036101689002079667,
+          -0.17831051657272215
+        ],
+        [
+          -0.02138137537263948,
+          -0.0012656456272404882,
+          0.99977059114995,
+          -0.2938246608774768
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.003579347454845904
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0003685420000003603,
+      "frame": "keyframe_000083.pcd",
+      "hessianCondition": 372.36036741575674,
+      "hessianMinEigenvalue": 23862.130015962994,
+      "initializationTimeS": 0.027880708000000087,
+      "iterations": 2,
+      "numInliers": 2861,
+      "rankingScore": 0.04900221720870418,
+      "rawPointCount": 34297,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.1119999457734387,
+      "sourceFrameCount": 6,
+      "sourceFrames": [
+        "keyframe_000078.pcd",
+        "keyframe_000079.pcd",
+        "keyframe_000080.pcd",
+        "keyframe_000081.pcd",
+        "keyframe_000082.pcd",
+        "keyframe_000083.pcd"
+      ],
+      "transform": [
+        [
+          0.9945110211472791,
+          -0.1002655916565756,
+          0.02991053236492109,
+          -0.8069172484370495
+        ],
+        [
+          0.09963385569804344,
+          0.9947827839548901,
+          0.021915919914531852,
+          -0.1420620755324867
+        ],
+        [
+          -0.03195189533247771,
+          -0.01881552222808485,
+          0.9993122897813007,
+          -0.23623472741912704
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.003926169549782934
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00037762500000004806,
+      "frame": "keyframe_000084.pcd",
+      "hessianCondition": 414.6927554036964,
+      "hessianMinEigenvalue": 23641.44834257918,
+      "initializationTimeS": 0.027898458000000126,
+      "iterations": 2,
+      "numInliers": 2849,
+      "rankingScore": 0.050286885448357264,
+      "rawPointCount": 34225,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.14345607161443882,
+      "sourceFrameCount": 6,
+      "sourceFrames": [
+        "keyframe_000079.pcd",
+        "keyframe_000080.pcd",
+        "keyframe_000081.pcd",
+        "keyframe_000082.pcd",
+        "keyframe_000083.pcd",
+        "keyframe_000084.pcd"
+      ],
+      "transform": [
+        [
+          0.9997531882037185,
+          -0.019873491239821135,
+          0.00993010686955849,
+          -0.5620634246919617
+        ],
+        [
+          0.019792198438504226,
+          0.999770333798531,
+          0.008218791720471064,
+          -0.14299018914225028
+        ],
+        [
+          -0.010091162344892279,
+          -0.008020224580045416,
+          0.9999169187688616,
+          -0.18099614012344178
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.004849778967425998
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004822500000001284,
+      "frame": "keyframe_000085.pcd",
+      "hessianCondition": 632.8251903477726,
+      "hessianMinEigenvalue": 15860.290373655605,
+      "initializationTimeS": 0.02793912499999962,
+      "iterations": 3,
+      "numInliers": 2651,
+      "rankingScore": 0.052027866082073514,
+      "rawPointCount": 28330,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.07794720331627251,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000081.pcd",
+        "keyframe_000082.pcd",
+        "keyframe_000083.pcd",
+        "keyframe_000084.pcd",
+        "keyframe_000085.pcd"
+      ],
+      "transform": [
+        [
+          0.993218920733118,
+          0.11594086489820596,
+          -0.008596007468374422,
+          -0.34422539558043225
+        ],
+        [
+          -0.11616868697344694,
+          0.992645332891591,
+          -0.034059936221438596,
+          -0.16106907097154202
+        ],
+        [
+          0.004583848231091809,
+          0.03482755999491109,
+          0.9993828242471425,
+          -0.1159184459089284
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.008504526199699857
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00036566700000006946,
+      "frame": "keyframe_000086.pcd",
+      "hessianCondition": 587.4675183340837,
+      "hessianMinEigenvalue": 17613.361940862153,
+      "initializationTimeS": 0.027404708999999805,
+      "iterations": 2,
+      "numInliers": 2689,
+      "rankingScore": 0.055100756101521244,
+      "rawPointCount": 28209,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.07186948042686535,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000082.pcd",
+        "keyframe_000083.pcd",
+        "keyframe_000084.pcd",
+        "keyframe_000085.pcd",
+        "keyframe_000086.pcd"
+      ],
+      "transform": [
+        [
+          0.9849321753359468,
+          0.168076156241619,
+          0.04073101632715353,
+          -0.05963943496855908
+        ],
+        [
+          -0.16697023055062168,
+          0.9855292554891464,
+          -0.029206654804702258,
+          -0.21552698127575085
+        ],
+        [
+          -0.04505055047246605,
+          0.02196570686437549,
+          0.9987431880238666,
+          -0.06514483770979573
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.007228639668090141
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0003504999999996983,
+      "frame": "keyframe_000087.pcd",
+      "hessianCondition": 617.3468854346798,
+      "hessianMinEigenvalue": 16622.369371009256,
+      "initializationTimeS": 0.02679204199999985,
+      "iterations": 2,
+      "numInliers": 2584,
+      "rankingScore": 0.05990904436735086,
+      "rawPointCount": 28106,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.11311698713232106,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000083.pcd",
+        "keyframe_000084.pcd",
+        "keyframe_000085.pcd",
+        "keyframe_000086.pcd",
+        "keyframe_000087.pcd"
+      ],
+      "transform": [
+        [
+          0.9888436310148919,
+          0.14801930255416032,
+          0.016690101038161362,
+          0.19225756038566205
+        ],
+        [
+          -0.14683541949452686,
+          0.987464353205233,
+          -0.057909504667514655,
+          -0.2511800852444861
+        ],
+        [
+          -0.02505260431872041,
+          0.05481274687835455,
+          0.9981823129050623,
+          -0.006514330768119198
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.008160120111798853
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00035724999999997564,
+      "frame": "keyframe_000088.pcd",
+      "hessianCondition": 633.7795140690909,
+      "hessianMinEigenvalue": 16809.279612412178,
+      "initializationTimeS": 0.026681290999999607,
+      "iterations": 2,
+      "numInliers": 2571,
+      "rankingScore": 0.061192585764523084,
+      "rawPointCount": 28098,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.13796448053641985,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000084.pcd",
+        "keyframe_000085.pcd",
+        "keyframe_000086.pcd",
+        "keyframe_000087.pcd",
+        "keyframe_000088.pcd"
+      ],
+      "transform": [
+        [
+          0.9898475798816082,
+          0.14033135457592336,
+          0.022558358216196065,
+          0.44057131338297845
+        ],
+        [
+          -0.13892525742313308,
+          0.988773447606875,
+          -0.055016744337797026,
+          -0.27417893202062343
+        ],
+        [
+          -0.03002567988305939,
+          0.05132426551350525,
+          0.998230573723856,
+          0.05203101882709995
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.00794784790424898
+    },
+    {
+      "accepted": false,
+      "ambiguous": false,
+      "candidateCount": 0,
+      "frame": "keyframe_000089.pcd",
+      "initializationTimeS": 0.0,
+      "rawPointCount": 0,
+      "reason": "insufficient_accumulated_frames",
+      "refinedCandidateCount": 0,
+      "sourceFrameCount": 2,
+      "sourceFrames": [
+        "keyframe_000088.pcd",
+        "keyframe_000089.pcd"
+      ]
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0002942919999999738,
+      "frame": "keyframe_000090.pcd",
+      "hessianCondition": 607.482329138626,
+      "hessianMinEigenvalue": 11520.29930303465,
+      "initializationTimeS": 0.025407709,
+      "iterations": 2,
+      "numInliers": 1937,
+      "rankingScore": 0.05248740481373688,
+      "rawPointCount": 16268,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.1963209149195942,
+      "sourceFrameCount": 3,
+      "sourceFrames": [
+        "keyframe_000088.pcd",
+        "keyframe_000089.pcd",
+        "keyframe_000090.pcd"
+      ],
+      "transform": [
+        [
+          0.9076479295362421,
+          0.41683096661911484,
+          0.04926643153250972,
+          0.5462850534868395
+        ],
+        [
+          -0.4133629076462324,
+          0.9080661438861787,
+          -0.06743133477796585,
+          -0.30837492954929746
+        ],
+        [
+          -0.07284464696067516,
+          0.04083899600945365,
+          0.9965068157389164,
+          0.07924104079574897
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.009018630373034808
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00037808300000019557,
+      "frame": "keyframe_000091.pcd",
+      "hessianCondition": 562.9095430178181,
+      "hessianMinEigenvalue": 11220.534962129908,
+      "initializationTimeS": 0.025192249999999916,
+      "iterations": 3,
+      "numInliers": 1889,
+      "rankingScore": 0.0493354006841021,
+      "rawPointCount": 15969,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.25742857981697237,
+      "sourceFrameCount": 3,
+      "sourceFrames": [
+        "keyframe_000089.pcd",
+        "keyframe_000090.pcd",
+        "keyframe_000091.pcd"
+      ],
+      "transform": [
+        [
+          0.8187925696067303,
+          0.5738404773808773,
+          0.016906640000153635,
+          0.5174720450041136
+        ],
+        [
+          -0.5673520018203202,
+          0.813330868289447,
+          -0.12885885579970718,
+          -0.33340156953036953
+        ],
+        [
+          -0.08769511951803963,
+          0.09591665760868272,
+          0.9915188151547584,
+          0.07417601766761978
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.005474392520847147
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00029954099999995876,
+      "frame": "keyframe_000092.pcd",
+      "hessianCondition": 507.2141053664308,
+      "hessianMinEigenvalue": 13524.412174385834,
+      "initializationTimeS": 0.024742583000000096,
+      "iterations": 2,
+      "numInliers": 2073,
+      "rankingScore": 0.05341141606012726,
+      "rawPointCount": 21474,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.24474609431288108,
+      "sourceFrameCount": 4,
+      "sourceFrames": [
+        "keyframe_000089.pcd",
+        "keyframe_000090.pcd",
+        "keyframe_000091.pcd",
+        "keyframe_000092.pcd"
+      ],
+      "transform": [
+        [
+          0.7520462576399194,
+          0.6589368031881674,
+          -0.015123351941609617,
+          0.5057585886801451
+        ],
+        [
+          -0.6518502009964128,
+          0.7401703798681517,
+          -0.16504279513742087,
+          -0.35529408424943815
+        ],
+        [
+          -0.09755891466559082,
+          0.13397797643640708,
+          0.9861704517979016,
+          0.07004696049821535
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.0041498575384537086
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.000318290999999693,
+      "frame": "keyframe_000093.pcd",
+      "hessianCondition": 432.74820900062275,
+      "hessianMinEigenvalue": 16171.663466718537,
+      "initializationTimeS": 0.02528408399999993,
+      "iterations": 2,
+      "numInliers": 2205,
+      "rankingScore": 0.050332630372045696,
+      "rawPointCount": 27089,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.2264922943849984,
+      "sourceFrameCount": 5,
+      "sourceFrames": [
+        "keyframe_000089.pcd",
+        "keyframe_000090.pcd",
+        "keyframe_000091.pcd",
+        "keyframe_000092.pcd",
+        "keyframe_000093.pcd"
+      ],
+      "transform": [
+        [
+          0.6429297723877727,
+          0.7644166320804773,
+          -0.048047064178231784,
+          0.4922083566534065
+        ],
+        [
+          -0.7567251255999491,
+          0.6242624183861493,
+          -0.194070907856942,
+          -0.3729102627222525
+        ],
+        [
+          -0.11835705328854669,
+          0.16113238529053342,
+          0.9798101664850368,
+          0.06303256246104716
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.003801373691051712
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00033566699999987293,
+      "frame": "keyframe_000094.pcd",
+      "hessianCondition": 414.5876764391483,
+      "hessianMinEigenvalue": 17629.853572129694,
+      "initializationTimeS": 0.026422625000000366,
+      "iterations": 2,
+      "numInliers": 2324,
+      "rankingScore": 0.05141679863754615,
+      "rawPointCount": 32579,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.2181546496891994,
+      "sourceFrameCount": 6,
+      "sourceFrames": [
+        "keyframe_000089.pcd",
+        "keyframe_000090.pcd",
+        "keyframe_000091.pcd",
+        "keyframe_000092.pcd",
+        "keyframe_000093.pcd",
+        "keyframe_000094.pcd"
+      ],
+      "transform": [
+        [
+          0.5106892695696893,
+          0.856606491758983,
+          -0.07363279312062265,
+          0.47006376833218466
+        ],
+        [
+          -0.8361711801436081,
+          0.4749238760257962,
+          -0.27434480034781045,
+          -0.40311893503842716
+        ],
+        [
+          -0.20003556544680484,
+          0.20167456522080673,
+          0.9588081884816044,
+          0.04720338363099095
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.004120471613934045
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0003145419999999177,
+      "frame": "keyframe_000095.pcd",
+      "hessianCondition": 385.71788569385586,
+      "hessianMinEigenvalue": 19014.50314900996,
+      "initializationTimeS": 0.025490583999999927,
+      "iterations": 2,
+      "numInliers": 2408,
+      "rankingScore": 0.05196808824389651,
+      "rawPointCount": 38136,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.22916991937330472,
+      "sourceFrameCount": 7,
+      "sourceFrames": [
+        "keyframe_000089.pcd",
+        "keyframe_000090.pcd",
+        "keyframe_000091.pcd",
+        "keyframe_000092.pcd",
+        "keyframe_000093.pcd",
+        "keyframe_000094.pcd",
+        "keyframe_000095.pcd"
+      ],
+      "transform": [
+        [
+          0.3334374410566707,
+          0.932679249642218,
+          -0.13758230332571358,
+          0.43461895293945857
+        ],
+        [
+          -0.914545058806417,
+          0.28454872814679955,
+          -0.2874706188861854,
+          -0.4408655073027728
+        ],
+        [
+          -0.2289690116901123,
+          0.22167868322612416,
+          0.947856398980766,
+          0.037802521202755186
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.007009535644537604
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0003519170000001459,
+      "frame": "keyframe_000096.pcd",
+      "hessianCondition": 373.1665590233759,
+      "hessianMinEigenvalue": 20054.626462444146,
+      "initializationTimeS": 0.026237667000000187,
+      "iterations": 2,
+      "numInliers": 2481,
+      "rankingScore": 0.04791792559166103,
+      "rawPointCount": 43746,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.23614567395377986,
+      "sourceFrameCount": 8,
+      "sourceFrames": [
+        "keyframe_000089.pcd",
+        "keyframe_000090.pcd",
+        "keyframe_000091.pcd",
+        "keyframe_000092.pcd",
+        "keyframe_000093.pcd",
+        "keyframe_000094.pcd",
+        "keyframe_000095.pcd",
+        "keyframe_000096.pcd"
+      ],
+      "transform": [
+        [
+          0.1380904888572855,
+          0.9762636737542852,
+          -0.16685399664060352,
+          0.3964317888693717
+        ],
+        [
+          -0.9505468546017349,
+          0.08331686389343632,
+          -0.2991972215741834,
+          -0.46050219727091124
+        ],
+        [
+          -0.2781936269829061,
+          0.1999188322763746,
+          0.9394896308141701,
+          0.04058065968702774
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.007686399854685016
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00034241600000006756,
+      "frame": "keyframe_000097.pcd",
+      "hessianCondition": 329.6205050686852,
+      "hessianMinEigenvalue": 23226.656610191763,
+      "initializationTimeS": 0.026253957999999855,
+      "iterations": 2,
+      "numInliers": 2669,
+      "rankingScore": 0.05015457167167074,
+      "rawPointCount": 49365,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.272331125341806,
+      "sourceFrameCount": 9,
+      "sourceFrames": [
+        "keyframe_000089.pcd",
+        "keyframe_000090.pcd",
+        "keyframe_000091.pcd",
+        "keyframe_000092.pcd",
+        "keyframe_000093.pcd",
+        "keyframe_000094.pcd",
+        "keyframe_000095.pcd",
+        "keyframe_000096.pcd",
+        "keyframe_000097.pcd"
+      ],
+      "transform": [
+        [
+          -0.07302562094948353,
+          0.9682086464190788,
+          -0.2392473107148281,
+          0.361009986599052
+        ],
+        [
+          -0.9477868226064678,
+          -0.1420395943275128,
+          -0.285525642520617,
+          -0.47263846742494803
+        ],
+        [
+          -0.3104309868207071,
+          0.20590476109748082,
+          0.9280279261848278,
+          0.034899549393029944
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.013211553401169297
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00039183400000020185,
+      "frame": "keyframe_000098.pcd",
+      "hessianCondition": 315.92208355676576,
+      "hessianMinEigenvalue": 24947.529194279192,
+      "initializationTimeS": 0.02808933300000005,
+      "iterations": 2,
+      "numInliers": 2883,
+      "rankingScore": 0.050996965434719356,
+      "rawPointCount": 54918,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.30058964572617397,
+      "sourceFrameCount": 10,
+      "sourceFrames": [
+        "keyframe_000089.pcd",
+        "keyframe_000090.pcd",
+        "keyframe_000091.pcd",
+        "keyframe_000092.pcd",
+        "keyframe_000093.pcd",
+        "keyframe_000094.pcd",
+        "keyframe_000095.pcd",
+        "keyframe_000096.pcd",
+        "keyframe_000097.pcd",
+        "keyframe_000098.pcd"
+      ],
+      "transform": [
+        [
+          -0.25687900186338214,
+          0.9146561923289931,
+          -0.3121173308803931,
+          0.3319488718379612
+        ],
+        [
+          -0.8929841883339475,
+          -0.34813810001858575,
+          -0.2852702275054486,
+          -0.4709596520522855
+        ],
+        [
+          -0.3695841146305316,
+          0.20543591007824646,
+          0.9062028851549135,
+          0.0180036747131393
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.01480269202199979
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.000385875000000091,
+      "frame": "keyframe_000099.pcd",
+      "hessianCondition": 315.92375080808256,
+      "hessianMinEigenvalue": 25842.407886762656,
+      "initializationTimeS": 0.02767729199999991,
+      "iterations": 2,
+      "numInliers": 3062,
+      "rankingScore": 0.05080011925754724,
+      "rawPointCount": 60503,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.2992530761495512,
+      "sourceFrameCount": 11,
+      "sourceFrames": [
+        "keyframe_000089.pcd",
+        "keyframe_000090.pcd",
+        "keyframe_000091.pcd",
+        "keyframe_000092.pcd",
+        "keyframe_000093.pcd",
+        "keyframe_000094.pcd",
+        "keyframe_000095.pcd",
+        "keyframe_000096.pcd",
+        "keyframe_000097.pcd",
+        "keyframe_000098.pcd",
+        "keyframe_000099.pcd"
+      ],
+      "transform": [
+        [
+          -0.43725288778933524,
+          0.8144765654414452,
+          -0.3813631294010915,
+          0.3022085570156021
+        ],
+        [
+          -0.7943496401966983,
+          -0.548594619287204,
+          -0.260868918824193,
+          -0.4581978958235756
+        ],
+        [
+          -0.4216853818183203,
+          0.18886997653368373,
+          0.8868537482160761,
+          0.0007771515470424403
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.01651409994458803
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00041500000000027626,
+      "frame": "keyframe_000100.pcd",
+      "hessianCondition": 290.4551167819031,
+      "hessianMinEigenvalue": 27095.23954225046,
+      "initializationTimeS": 0.02848374999999992,
+      "iterations": 2,
+      "numInliers": 3133,
+      "rankingScore": 0.0512108061792572,
+      "rawPointCount": 66092,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.29595359676093463,
+      "sourceFrameCount": 12,
+      "sourceFrames": [
+        "keyframe_000089.pcd",
+        "keyframe_000090.pcd",
+        "keyframe_000091.pcd",
+        "keyframe_000092.pcd",
+        "keyframe_000093.pcd",
+        "keyframe_000094.pcd",
+        "keyframe_000095.pcd",
+        "keyframe_000096.pcd",
+        "keyframe_000097.pcd",
+        "keyframe_000098.pcd",
+        "keyframe_000099.pcd",
+        "keyframe_000100.pcd"
+      ],
+      "transform": [
+        [
+          -0.5985522917140121,
+          0.6834792892084417,
+          -0.4178411364466501,
+          0.27823249332913197
+        ],
+        [
+          -0.6695866854661132,
+          -0.7131858633996448,
+          -0.20741165563537567,
+          -0.44900654145113505
+        ],
+        [
+          -0.4397599626278055,
+          0.15563413979595492,
+          0.8845276648017087,
+          0.0022681384864225813
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.015603204615633406
+    },
+    {
+      "accepted": false,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": false,
+      "elapsedS": 0.003637458000000038,
+      "frame": "keyframe_000101.pcd",
+      "hessianCondition": 2610.637134296611,
+      "hessianMinEigenvalue": 2242.5357263968435,
+      "initializationTimeS": 0.033278665999999735,
+      "iterations": 29,
+      "numInliers": 2801,
+      "rankingScore": null,
+      "rawPointCount": 71658,
+      "reason": "fine_registration_failed",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 1.9342116484521585,
+      "sourceFrameCount": 13,
+      "sourceFrames": [
+        "keyframe_000089.pcd",
+        "keyframe_000090.pcd",
+        "keyframe_000091.pcd",
+        "keyframe_000092.pcd",
+        "keyframe_000093.pcd",
+        "keyframe_000094.pcd",
+        "keyframe_000095.pcd",
+        "keyframe_000096.pcd",
+        "keyframe_000097.pcd",
+        "keyframe_000098.pcd",
+        "keyframe_000099.pcd",
+        "keyframe_000100.pcd",
+        "keyframe_000101.pcd"
+      ],
+      "transform": [
+        [
+          -0.713372527378953,
+          0.5390799489272805,
+          -0.4477638282013471,
+          -1.0230164834681323
+        ],
+        [
+          -0.5294267664360145,
+          -0.8331994075074823,
+          -0.15964349755090865,
+          -0.5052726769665676
+        ],
+        [
+          -0.45913716486696055,
+          0.12317287036414268,
+          0.8797849213553208,
+          -0.2926464111384202
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 1.2857542137145268
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.00042083300000017587,
+      "frame": "keyframe_000102.pcd",
+      "hessianCondition": 291.78386705219583,
+      "hessianMinEigenvalue": 26766.03784687643,
+      "initializationTimeS": 0.028876334000000003,
+      "iterations": 2,
+      "numInliers": 3228,
+      "rankingScore": 0.04826313000589108,
+      "rawPointCount": 77233,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.26898058431235583,
+      "sourceFrameCount": 14,
+      "sourceFrames": [
+        "keyframe_000089.pcd",
+        "keyframe_000090.pcd",
+        "keyframe_000091.pcd",
+        "keyframe_000092.pcd",
+        "keyframe_000093.pcd",
+        "keyframe_000094.pcd",
+        "keyframe_000095.pcd",
+        "keyframe_000096.pcd",
+        "keyframe_000097.pcd",
+        "keyframe_000098.pcd",
+        "keyframe_000099.pcd",
+        "keyframe_000100.pcd",
+        "keyframe_000101.pcd",
+        "keyframe_000102.pcd"
+      ],
+      "transform": [
+        [
+          -0.8219319873612793,
+          0.30526713298641767,
+          -0.48087398107049956,
+          0.22403373426553794
+        ],
+        [
+          -0.2963358038251422,
+          -0.9501780505049016,
+          -0.09667866212361707,
+          -0.38260264375697056
+        ],
+        [
+          -0.48642871987953695,
+          0.06303689282442845,
+          0.871443314633486,
+          -0.009817606438015235
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.014919864242402362
+    },
+    {
+      "accepted": true,
+      "ambiguous": false,
+      "candidateCount": 117,
+      "converged": true,
+      "elapsedS": 0.0004281250000000014,
+      "frame": "keyframe_000103.pcd",
+      "hessianCondition": 337.20548115678304,
+      "hessianMinEigenvalue": 24783.397202804226,
+      "initializationTimeS": 0.02867304199999987,
+      "iterations": 2,
+      "numInliers": 3248,
+      "rankingScore": 0.051714027330878314,
+      "rawPointCount": 82726,
+      "reason": "accepted",
+      "refinedCandidateCount": 8,
+      "rotationErrorDeg": 0.2616706544420244,
+      "sourceFrameCount": 15,
+      "sourceFrames": [
+        "keyframe_000089.pcd",
+        "keyframe_000090.pcd",
+        "keyframe_000091.pcd",
+        "keyframe_000092.pcd",
+        "keyframe_000093.pcd",
+        "keyframe_000094.pcd",
+        "keyframe_000095.pcd",
+        "keyframe_000096.pcd",
+        "keyframe_000097.pcd",
+        "keyframe_000098.pcd",
+        "keyframe_000099.pcd",
+        "keyframe_000100.pcd",
+        "keyframe_000101.pcd",
+        "keyframe_000102.pcd",
+        "keyframe_000103.pcd"
+      ],
+      "transform": [
+        [
+          -0.8539123457687401,
+          0.16890240382297395,
+          -0.4922455522669028,
+          0.2053116398539023
+        ],
+        [
+          -0.1546643992713093,
+          -0.9854948561899225,
+          -0.06984849333556672,
+          -0.3573576137290118
+        ],
+        [
+          -0.4969030381691905,
+          0.01648837184274839,
+          0.8676494132149244,
+          -0.01858749228179973
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "translationErrorM": 0.016301312047874886
+    }
+  ],
+  "schema": "go2.localization_benchmark.v1",
+  "sourceKind": "historical_self_map_accumulated_keyframes"
+}

@@ -1,0 +1,84 @@
+{
+  "schema": "go2.native_pointcloud2_cloud_mapping_smoke.v1",
+  "createdAt": "2026-08-03T19:10:00+08:00",
+  "capture": {
+    "captureId": "mapping-static-raw-20260803-1910",
+    "captureClass": "engineering_static_raw_sensor_smoke",
+    "durationSeconds": 31.130571352,
+    "motionAuthorized": false,
+    "productionMapEligible": false,
+    "topics": {
+      "/mapping/livox/imu": {
+        "messageCount": 6227,
+        "type": "sensor_msgs/msg/Imu"
+      },
+      "/mapping/livox/lidar": {
+        "messageCount": 313,
+        "type": "sensor_msgs/msg/PointCloud2"
+      }
+    },
+    "totalMessageCount": 6540,
+    "bagFileSetHash": "5906fb4a28da30e60644928d978019bfb9bed797fd1aa9f2f8f588a1340f18d6",
+    "storageSha256": "b23262ad50a47e4cc25d0bbbd1c68206e8f78b2ef4b712cfb05b5a9028229c56",
+    "metadataSha256": "de0151603fa6db29c84a518075e10ea36686a9fa77fd16c900ad6a0aae531676",
+    "sensorSafetyReceiptSha256": "685163908379c94bae0299ba152f43ed4b93e2c0b9b5407441b2377f994a5c64",
+    "backupPath": "/Users/mac/Desktop/20260801 真机 Go2 备份/validation/20260803_mapping_static_raw"
+  },
+  "sensorSafety": {
+    "passed": true,
+    "pointFields": ["x", "y", "z", "intensity", "tag", "line", "timestamp"],
+    "pointStepBytes": 26,
+    "allPointTimestampContractsPassed": true,
+    "observedLidarFrames": 302,
+    "observedImuFrames": 5912,
+    "maximumBodyLinearSpeedMps": 7.803390020854986e-08,
+    "maximumBodyYawRateRps": 7.308680665119027e-07,
+    "commandPublishers": {"/cmd_vel": [], "/patrol_cmd": []},
+    "saasCommandServiceRestored": "active",
+    "captureContainerRemaining": false
+  },
+  "cloudRuntime": {
+    "operatingSystem": "Ubuntu 24.04.4 LTS",
+    "architecture": "x86_64",
+    "rosDistro": "jazzy",
+    "glimCommit": "aafbbff547bef21e48234ed3f810729552c2aa80",
+    "glimRos2Commit": "4dccdaa4a1b27a3ab324981336a8fdb4ea67f1b4",
+    "computeProfile": "cpu",
+    "sessionState": "complete",
+    "returnCode": 0,
+    "quality": {
+      "status": "accepted",
+      "durationSeconds": 27.821,
+      "poseCount": 281,
+      "imuPoseCount": 281,
+      "submapCount": 1,
+      "trajectoryDistanceM": 0.07,
+      "maximumPoseStepM": 0.003,
+      "dumpFileSetHash": "e032e64a37010f2beb103c0cc831c5c90da0340bd094bf909e6af9a83f73a1ed"
+    }
+  },
+  "reviewArtifacts": {
+    "buildId": "mapping-static-raw-20260803-1910-review",
+    "state": "review_artifacts_ready",
+    "artifactCount": 12,
+    "artifactFileSetHash": "f0e225697d256a3f12ea8bc70cfcb67dd318e6d26ce1c668a5cd404b7981fdee",
+    "mapCloudSha256": "a8b4792bb7eab2724829e8c4523fe3b8efdb906784fdee04f9b33129b24ed529",
+    "mapVertexCount": 573,
+    "overviewResolutionM": 0.1,
+    "overviewSizePixels": [68, 87],
+    "downloadPath": "/Users/mac/Desktop/Go2地图审查结果/mapping-static-raw-20260803-1910-review"
+  },
+  "proved": [
+    "The live Humble MID360 source can be sealed directly as standard PointCloud2 plus Imu rosbag data without a legacy conversion step.",
+    "The uploaded file bytes match the dog-side sealed manifest before cloud processing.",
+    "The pinned Jazzy GLIM runtime accepts the native topics and produces a valid dump.",
+    "The sealed cloud artifact stack exports PLY, Potree and a georeferenced interaction overview from that dump.",
+    "The dog remained stationary, no motion topic publishers were observed and the legacy SaaS command service was restored."
+  ],
+  "notProved": [
+    "This stationary capture has no acquisition-pass marker, reference route or multi-pass coverage evidence.",
+    "The physical T_base_lidar mount calibration has not been measured or independently validated.",
+    "The 573-point static cloud is not a production map and must never be published as one.",
+    "Initial localization, continuous localization, patrol latency, route accuracy and obstacle avoidance remain unverified by robot motion."
+  ]
+}

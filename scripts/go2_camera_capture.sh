@@ -15,9 +15,9 @@ if [ -n "$SOURCE_OVERRIDE" ]; then
 fi
 
 # 回落顺序:显式 GO2_CAMERA_SOURCE > config/camera.env > 此默认值。
-# 默认值由 z1pro 改为 unitree_builtin:仅当 camera.env 丢失时生效,
-# 此时回落到实际在役的相机比回落到当前不在货的 z1pro 更安全。
-CAMERA_SOURCE=${GO2_CAMERA_SOURCE:-unitree_builtin}
+# Z-1Pro 已于 2026-08-02 完成真机接入,因此配置文件意外缺失时也保持
+# 和正式硬件一致。内置相机仍可通过 GO2_CAMERA_SOURCE 显式启用。
+CAMERA_SOURCE=${GO2_CAMERA_SOURCE:-z1pro}
 case "$CAMERA_SOURCE" in
   unitree|builtin|go2)
     CAMERA_SOURCE=unitree_builtin
@@ -191,6 +191,11 @@ case "$CAMERA_SOURCE" in
       echo "missing Z-1Pro capture script: $Z1PRO_CAPTURE" >&2
       exit 1
     fi
+    # Keep the common camera contract effective for both backends. Without
+    # these exports the legacy Z-1Pro helper silently ignored the shared output
+    # directory and valid-time overrides.
+    export Z1PRO_OUT_DIR="$OUT_DIR"
+    export Z1PRO_WAIT_VALID_TIME="${GO2_CAMERA_WAIT_VALID_TIME:-${Z1PRO_WAIT_VALID_TIME:-1}}"
     exec "$Z1PRO_CAPTURE" "$MODE" "$SEGMENT_SECONDS"
     ;;
   unitree_builtin)

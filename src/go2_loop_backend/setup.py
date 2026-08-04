@@ -4,7 +4,7 @@ package_name = 'go2_loop_backend'
 
 setup(
     name=package_name,
-    version='0.0.0',
+    version='0.1.0',
     packages=[package_name],
     data_files=[
         ('share/ament_index/resource_index/packages',
@@ -13,10 +13,13 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='unitree',
-    maintainer_email='unitree@example.com',
-    description='GO2 loop closure backend tools',
-    license='TODO',
+    maintainer='GoGoGuard',
+    maintainer_email='engineering@gogoguard.local',
+    description=(
+        'Legacy offline keyframe, loop-closure, and map post-processing '
+        'utilities for Go2.'
+    ),
+    license='Proprietary',
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [

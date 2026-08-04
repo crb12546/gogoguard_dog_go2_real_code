@@ -1,5 +1,9 @@
 #include "preprocess.h"
 
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
 #include <pcl/common/common.h>
 
 #define RETURN0 0x00
@@ -479,36 +483,48 @@ void Preprocess::mid360_handler(const sensor_msgs::msg::PointCloud2::UniquePtr &
   pl_corn.clear();
   pl_full.clear();
 
-  pcl::PointCloud<livox_ros::LivoxPointXyzrtl> pl_orig;
+  pcl::PointCloud<livox_ros::LivoxPointXyzrtlt> pl_orig;
   pcl::fromROSMsg(*msg, pl_orig);
   int plsize = pl_orig.points.size();
   if (plsize == 0)
     return;
   pl_surf.reserve(plsize);
 
-  /*** These variables only works when no point timestamps given ***/
-  double omega_l = 0.361 * SCAN_RATE;  // scan angular velocity
-  std::vector<bool> is_first(N_SCANS, true);
-  std::vector<double> yaw_fp(N_SCANS, 0.0);    // yaw of first scan point
-  std::vector<float> yaw_last(N_SCANS, 0.0);   // yaw of last scan point
-  std::vector<float> time_last(N_SCANS, 0.0);  // last offset time
-  /*****************************************************************/
-
-  given_offset_time = false;
-  double yaw_first = atan2(pl_orig.points[0].y, pl_orig.points[0].x) * 57.29578;
-  double yaw_end = yaw_first;
-  int layer_first = pl_orig.points[0].line;
-  for (uint i = plsize - 1; i > 0; i--)
-  {
-    if (pl_orig.points[i].line == layer_first)
-    {
-      yaw_end = atan2(pl_orig.points[i].y, pl_orig.points[i].x) * 57.29578;
-      break;
-    }
-  }
+  // Driver2's pub_handler stores absolute event time in StoragePacket points,
+  // and InitPointcloud2Msg writes that value unchanged to PointXYZRTL while
+  // using the first event as the header.  MID-360 has a non-repetitive scan
+  // pattern, so deriving time from yaw fabricates deskew geometry.  Fail this
+  // frame closed unless the absolute per-point contract is valid.
+  constexpr double kHeaderToleranceNs = 1.0e6;
+  constexpr double kMaximumScanDurationMs = 200.0;
+  constexpr double kTimestampOrderToleranceMs = 1.0e-3;
+  const double header_timestamp_ns = static_cast<double>(
+      rclcpp::Time(msg->header.stamp).nanoseconds());
+  const double first_timestamp_ns = pl_orig.points.front().timestamp;
+  bool invalid_timestamp =
+      time_unit != NS ||
+      !std::isfinite(header_timestamp_ns) || header_timestamp_ns <= 0.0 ||
+      !std::isfinite(first_timestamp_ns) || first_timestamp_ns <= 0.0 ||
+      std::abs(first_timestamp_ns - header_timestamp_ns) > kHeaderToleranceNs;
+  double previous_offset_ms = -1.0;
+  given_offset_time = true;
 
   for (uint i = 0; i < plsize; ++i)
   {
+    const double point_timestamp_ns = pl_orig.points[i].timestamp;
+    const double offset_ms =
+        (point_timestamp_ns - first_timestamp_ns) * time_unit_scale;
+    if (!std::isfinite(point_timestamp_ns) ||
+        !std::isfinite(offset_ms) ||
+        offset_ms < -kTimestampOrderToleranceMs ||
+        offset_ms > kMaximumScanDurationMs ||
+        offset_ms + kTimestampOrderToleranceMs < previous_offset_ms)
+    {
+      invalid_timestamp = true;
+      break;
+    }
+    previous_offset_ms = std::max(0.0, offset_ms);
+
     PointType added_pt;
     added_pt.normal_x = 0;
     added_pt.normal_y = 0;
@@ -516,42 +532,30 @@ void Preprocess::mid360_handler(const sensor_msgs::msg::PointCloud2::UniquePtr &
     added_pt.x = pl_orig.points[i].x;
     added_pt.y = pl_orig.points[i].y;
     added_pt.z = pl_orig.points[i].z;
-    added_pt.intensity = pl_orig.points[i].reflectivity;
-    added_pt.curvature = 0.;
+    added_pt.intensity = pl_orig.points[i].intensity;
+    added_pt.curvature = previous_offset_ms;
 
-    int layer = pl_orig.points[i].line;
-    double yaw_angle = atan2(added_pt.y, added_pt.x) * 57.2957;
-
-    if (is_first[layer])
-    {
-      // printf("layer: %d; is first: %d", layer, is_first[layer]);
-      yaw_fp[layer] = yaw_angle;
-      is_first[layer] = false;
-      added_pt.curvature = 0.0;
-      yaw_last[layer] = yaw_angle;
-      time_last[layer] = added_pt.curvature;
-      continue;
-    }
-
-    // compute offset time
-    if (yaw_angle <= yaw_fp[layer])
-    {
-      added_pt.curvature = (yaw_fp[layer] - yaw_angle) / omega_l;
-    }
-    else
-    {
-      added_pt.curvature = (yaw_fp[layer] - yaw_angle + 360.0) / omega_l;
-    }
-
-    if (added_pt.curvature < time_last[layer])
-      added_pt.curvature += 360.0 / omega_l;
-
-    yaw_last[layer] = yaw_angle;
-    time_last[layer] = added_pt.curvature;
-
-    if (added_pt.x * added_pt.x + added_pt.y * added_pt.y + added_pt.z * added_pt.z > (blind * blind))
+    if (i % point_filter_num == 0 &&
+        added_pt.x * added_pt.x + added_pt.y * added_pt.y +
+        added_pt.z * added_pt.z > (blind * blind))
     {
       pl_surf.push_back(std::move(added_pt));
+    }
+  }
+
+  if (invalid_timestamp)
+  {
+    pl_surf.clear();
+    static uint64_t rejected_frames = 0;
+    ++rejected_frames;
+    if (rejected_frames <= 5 || rejected_frames % 100 == 0)
+    {
+      std::fprintf(
+          stderr,
+          "MID360_TIMESTAMP_REJECT frame=%llu header_ns=%.0f first_ns=%.0f\n",
+          static_cast<unsigned long long>(rejected_frames),
+          header_timestamp_ns,
+          first_timestamp_ns);
     }
   }
 }

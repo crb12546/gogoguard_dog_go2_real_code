@@ -1,0 +1,43 @@
+{
+  "schema": "go2.mapping_host_dependency_download_validation.v1",
+  "generatedAt": "2026-08-02T11:58:02Z",
+  "executedOn": {
+    "machine": "arm64",
+    "system": "Darwin",
+    "targetBinariesExecuted": false
+  },
+  "mappingPython": {
+    "abi": "cp310",
+    "downloadedBytes": 656531442,
+    "downloadedWheelCount": 84,
+    "downloadedWheelIdentitySha256": "33e2890df6e77d856623f7e173ca4fcc401771e6ffcea0395b495d0055109da2",
+    "hashVerification": "pip --require-hashes",
+    "platforms": [
+      "manylinux_2_31_x86_64",
+      "manylinux_2_28_x86_64",
+      "manylinux_2_17_x86_64",
+      "manylinux2014_x86_64",
+      "manylinux_2_12_x86_64",
+      "manylinux2010_x86_64"
+    ],
+    "requirementsSha256": "4472afcfd14a0672df4c85aa293f0e6c01b21b18da2734848289f6b9e7789f7e",
+    "result": "passed"
+  },
+  "geospatial": {
+    "downloadedArchiveBytes": 243618604,
+    "downloadedArchiveCount": 199,
+    "downloadedArchiveIdentitySha256": "ebf250f445690272aa368b047d2d27df7e61d659071ad962c02d4120f4ae5f24",
+    "explicitDryRunPackageCount": 199,
+    "explicitDryRunResult": "passed",
+    "explicitLockSha256": "520a3395519e8e0f90944f3e70b7ff4212b1ce1fe314927f7801fa02219b59cb",
+    "hashVerification": "micromamba explicit URL SHA-256 plus independent archive SHA-256",
+    "platform": "linux-64",
+    "result": "passed",
+    "toolchainLockSha256": "eac4bbe7134bf3aebcd5a8aabba45c945f0a56ff0bef25c8ef819f44e5f1f45b"
+  },
+  "limitations": [
+    "The host was macOS arm64, so Linux x86_64 executables were not run.",
+    "A cross-platform link trial rolled back at the Linux OpenMPI symlink step on the macOS filesystem; it was not counted as an installation pass.",
+    "Ubuntu 22.04 x86_64 installation and PDAL/GDAL runtime capability probes remain required."
+  ]
+}

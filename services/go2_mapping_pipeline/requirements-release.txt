@@ -1,0 +1,4 @@
+# Pinned production point-cloud I/O/downsampling runtime for release jobs.
+# Install in the mapping computer's isolated Python environment, not on the
+# robot's ROS runtime interpreter.
+open3d==0.19.0

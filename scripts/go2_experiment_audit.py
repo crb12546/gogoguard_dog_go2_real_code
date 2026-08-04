@@ -28,6 +28,7 @@ KEY_VALUE_RE = re.compile(
     + r")*)"
 )
 ROS_TIME_RE = re.compile(r"^\[[A-Z]+\]\s+\[(" + NUMBER_RE + r")\]")
+PATROL_CMD_MATCH_MAX_AGE_S = 0.025
 
 
 def iso_time():
@@ -243,8 +244,16 @@ def control_trace_audit(path, telemetry_records):
     source_counts = {}
     odom_sequences = []
     active_records = []
+    horizontal_frame_used = False
     for record in records:
         control = record.get("control", {})
+        horizontal_frame = record.get("horizontal_frame", {})
+        if (
+            horizontal_frame.get("ready")
+            or horizontal_frame.get("route_anchored")
+            or "horizontal_frame" in str(control.get("source", ""))
+        ):
+            horizontal_frame_used = True
         try:
             sequence = int(
                 record.get("odom_callback_sequence", 0)
@@ -319,6 +328,7 @@ def control_trace_audit(path, telemetry_records):
 
     patrol_commands = telemetry_records.get("patrol_cmd", [])
     command_errors = [[], []]
+    command_match_ages_ms = []
     matched_commands = 0
     command_index = 0
     for trace in records:
@@ -338,7 +348,8 @@ def control_trace_audit(path, telemetry_records):
         ):
             command_index += 1
         command_record = patrol_commands[command_index]
-        if abs(command_record["wall_time"] - target_time) > 0.075:
+        match_age = abs(command_record["wall_time"] - target_time)
+        if match_age > PATROL_CMD_MATCH_MAX_AGE_S:
             continue
         emitted = record_twist(command_record)
         control = trace.get("control", {})
@@ -352,6 +363,7 @@ def control_trace_audit(path, telemetry_records):
                     - emitted[2]
                 )
             )
+            command_match_ages_ms.append(match_age * 1000.0)
             matched_commands += 1
         except (KeyError, TypeError, ValueError):
             continue
@@ -367,6 +379,7 @@ def control_trace_audit(path, telemetry_records):
         "active_control_records": len(active_records),
         "malformed_lines": malformed,
         "clean_stop": clean_stop,
+        "horizontal_frame_used": horizontal_frame_used,
         "unique_odom_callback_sequences_used": unique_sequences,
         "control_records_reusing_an_odom_callback": max(
             0,
@@ -388,6 +401,17 @@ def control_trace_audit(path, telemetry_records):
         "selected_alpha_rad": summary(selected_alpha),
         "control_source_counts": source_counts,
         "trace_to_patrol_cmd_matched_records": matched_commands,
+        "trace_to_patrol_cmd_match_fraction": (
+            float(matched_commands) / len(records)
+            if records
+            else 0.0
+        ),
+        "trace_to_patrol_cmd_match_max_age_ms": (
+            PATROL_CMD_MATCH_MAX_AGE_S * 1000.0
+        ),
+        "trace_to_patrol_cmd_time_difference_ms": summary(
+            command_match_ages_ms
+        ),
         "trace_to_patrol_cmd_absolute_error": {
             "vx": summary(command_errors[0]),
             "yaw_rate": summary(command_errors[1]),
@@ -1136,9 +1160,10 @@ def robot_state_audit(records):
         "low_imu_temperature_c": summary(low_imu_temperature),
         "sport_imu_temperature_c": summary(sport_imu_temperature),
         "foot_force_max_minus_min": summary(foot_force_spreads),
-        "sport_nonzero_error_code_records": sum(
-            1 for value in sport_error_codes if value != 0
+        "sport_unexpected_status_code_records": sum(
+            1 for value in sport_error_codes if value not in {0, 1001}
         ),
+        "sport_status_codes_seen": sorted(set(sport_error_codes)),
         "sport_modes_seen": sorted(set(sport_modes)),
         "sport_gaits_seen": sorted(set(sport_gaits)),
         "livox_acceleration_norm_mps2": summary(
@@ -1853,7 +1878,7 @@ def evidence_health(records, malformed, run_dir=None):
 def session_identity_equal(left, right):
     if not isinstance(left, dict) or not isinstance(right, dict):
         return None
-    required = ("boot_id", "pid", "start_ticks")
+    required = ("boot_id", "pid", "start_ticks", "executable")
     if not all(key in left and key in right for key in required):
         return None
     return all(left.get(key) == right.get(key) for key in required)
@@ -2085,10 +2110,21 @@ def classify(report):
             }
         )
 
+    horizontal_frame_used = bool(
+        control_trace.get("available")
+        and control_trace.get("horizontal_frame_used")
+    )
     if tracking.get("available"):
         p95 = tracking["cross_track_error_m"].get("p95")
         maximum = tracking["cross_track_error_m"].get("max")
-        if p95 is not None and p95 > 0.30:
+        if horizontal_frame_used:
+            severity = "diagnostic"
+            conclusion = (
+                "raw FAST-LIO/runtime-CSV projection is retained for "
+                "diagnostics but is not the horizontal follower's "
+                "tracking error"
+            )
+        elif p95 is not None and p95 > 0.30:
             severity = "error"
             conclusion = (
                 "FAST-LIO trajectory itself deviated materially from "
@@ -2112,10 +2148,50 @@ def classify(report):
                 "conclusion": conclusion,
                 "p95_cross_track_m": p95,
                 "max_cross_track_m": maximum,
+                "comparable_to_follower_route": not horizontal_frame_used,
             }
         )
 
     if control_trace.get("available"):
+        internal_tracking = control_trace.get(
+            "internal_cross_track_m",
+            {},
+        )
+        internal_p95 = internal_tracking.get("p95")
+        internal_maximum = internal_tracking.get("max")
+        if internal_p95 is not None and internal_p95 > 0.30:
+            internal_severity = "error"
+            internal_conclusion = (
+                "the follower materially deviated from the route it "
+                "actually controlled against"
+            )
+        elif internal_maximum is not None and internal_maximum > 0.30:
+            internal_severity = "warning"
+            internal_conclusion = (
+                "the follower had a localized excursion from the route "
+                "it actually controlled against"
+            )
+        else:
+            internal_severity = "ok"
+            internal_conclusion = (
+                "the follower stayed close to the route it actually "
+                "controlled against"
+            )
+        findings.append(
+            {
+                "severity": internal_severity,
+                "stage": "follower_internal_tracking",
+                "conclusion": internal_conclusion,
+                "p95_cross_track_m": internal_p95,
+                "max_cross_track_m": internal_maximum,
+                "coordinate_frame": (
+                    "frozen_gravity_level_frame"
+                    if horizontal_frame_used
+                    else "follower_control_frame"
+                ),
+            }
+        )
+
         age_p95 = control_trace.get(
             "odom_source_stamp_age_ms",
             {},
@@ -2124,15 +2200,28 @@ def classify(report):
             "consecutive_control_cycles_per_odom",
             {},
         ).get("max")
-        command_error = control_trace.get(
+        command_error_p95 = control_trace.get(
             "trace_to_patrol_cmd_absolute_error",
             {},
-        ).get("yaw_rate", {}).get("max")
+        ).get("yaw_rate", {}).get("p95")
+        command_match_fraction = control_trace.get(
+            "trace_to_patrol_cmd_match_fraction",
+            0.0,
+        )
         if age_p95 is not None and age_p95 > 500.0:
             trace_severity = "error"
             trace_conclusion = (
                 "the follower made control decisions from materially "
                 "stale odometry"
+            )
+        elif (
+            command_error_p95 is not None
+            and command_error_p95 > 0.001
+        ):
+            trace_severity = "error"
+            trace_conclusion = (
+                "the command recorded at the follower decision does "
+                "not match the published patrol command"
             )
         elif (
             (age_p95 is not None and age_p95 > 250.0)
@@ -2143,11 +2232,11 @@ def classify(report):
                 "the follower had elevated odometry age or prolonged "
                 "reuse of one odometry update"
             )
-        elif command_error is not None and command_error > 0.001:
-            trace_severity = "error"
+        elif command_match_fraction < 0.50:
+            trace_severity = "warning"
             trace_conclusion = (
-                "the command recorded at the follower decision does "
-                "not match the published patrol command"
+                "too few follower decisions could be paired with a "
+                "patrol command inside half a control period"
             )
         else:
             trace_severity = "ok"
@@ -2162,7 +2251,10 @@ def classify(report):
                 "conclusion": trace_conclusion,
                 "odom_stamp_age_p95_ms": age_p95,
                 "max_control_cycles_per_odom": reuse_max,
-                "trace_to_command_yaw_error_max": command_error,
+                "trace_to_command_yaw_error_p95": command_error_p95,
+                "trace_to_command_match_fraction": (
+                    command_match_fraction
+                ),
             }
         )
 
@@ -2258,7 +2350,7 @@ def classify(report):
 
     if (
         robot.get("motor_lost_nonzero_records", 0) > 0
-        or robot.get("sport_nonzero_error_code_records", 0) > 0
+        or robot.get("sport_unexpected_status_code_records", 0) > 0
     ):
         findings.append(
             {
@@ -2266,13 +2358,13 @@ def classify(report):
                 "stage": "robot_low_level_state",
                 "conclusion": (
                     "Unitree state reported a motor-lost count or a "
-                    "nonzero sport error code"
+                    "unexpected sport status code"
                 ),
                 "motor_lost_nonzero_records": robot.get(
                     "motor_lost_nonzero_records"
                 ),
-                "sport_nonzero_error_code_records": robot.get(
-                    "sport_nonzero_error_code_records"
+                "sport_unexpected_status_code_records": robot.get(
+                    "sport_unexpected_status_code_records"
                 ),
             }
         )
@@ -2453,13 +2545,26 @@ def build_markdown(report):
                     tracking.get("initial_yaw_error_deg")
                 ),
             ),
-            "- 全程横向误差：中位 %s m，P95 %s m，最大 %s m"
+            "- 跟线器内部横向误差：中位 %s m，P95 %s m，最大 %s m"
             % (
                 format_value(
-                    tracking.get("cross_track_error_m", {}).get(
+                    control_trace.get("internal_cross_track_m", {}).get(
                         "median"
                     )
                 ),
+                format_value(
+                    control_trace.get("internal_cross_track_m", {}).get(
+                        "p95"
+                    )
+                ),
+                format_value(
+                    control_trace.get("internal_cross_track_m", {}).get(
+                        "max"
+                    )
+                ),
+            ),
+            "- 原始 FAST-LIO/route_runtime 投影诊断：全程 P95 %s m，最大 %s m；前 5m P95 %s m"
+            % (
                 format_value(
                     tracking.get("cross_track_error_m", {}).get(
                         "p95"
@@ -2470,20 +2575,11 @@ def build_markdown(report):
                         "max"
                     )
                 ),
-            ),
-            "- 前 5m 横向误差：P95 %s m，最大 %s m"
-            % (
                 format_value(
                     tracking.get(
                         "first_5m_cross_track_error_m",
                         {},
                     ).get("p95")
-                ),
-                format_value(
-                    tracking.get(
-                        "first_5m_cross_track_error_m",
-                        {},
-                    ).get("max")
                 ),
             ),
             "- 跟线器逐周期证据：%s 条控制决策、使用 %s 个里程计回调；同一里程计连续复用最多 %s 个控制周期；里程计时间戳年龄 P95 %s ms"
@@ -2667,7 +2763,7 @@ def build_markdown(report):
                     2,
                 ),
             ),
-            "- 狗底层：电机最高温度 %s°C；电池功率 P95 %sW；Sport 非零错误 %s 条；motor lost %s 条"
+            "- 狗底层：电机最高温度 %s°C；电池功率 P95 %sW；Sport 非基线状态码 %s 条；motor lost %s 条"
             % (
                 format_value(
                     robot.get("motor_temperature_c", {}).get("max"),
@@ -2680,7 +2776,7 @@ def build_markdown(report):
                     ).get("p95"),
                     1,
                 ),
-                robot.get("sport_nonzero_error_code_records", 0),
+                robot.get("sport_unexpected_status_code_records", 0),
                 robot.get("motor_lost_nonzero_records", 0),
             ),
             "",
@@ -2690,24 +2786,20 @@ def build_markdown(report):
             "",
             "- `route_tracking.cross_track_error_m` —— 本审计自算,"
             "拿 FAST-LIO 原始轨迹(未做重力水平化)比 `route_runtime.csv`"
-            "(同样未水平化)。二者同系,但**都带着雷达 34.324° 安装倾角**,"
+            "(同样未水平化)。二者同系,但**都带着雷达安装倾角**,"
             "在倾斜系里做 2D 投影会产生随距离增长的系统性偏差,"
             "因此该值**不代表跟线器精度**。",
             "- `follower_control_trace.internal_cross_track_m` —— 跟线器自算,"
             "拿**已水平化**的位姿比它**实际跟随**的 `route_horizontal.csv`,"
             "并已消除运行时对齐旋转。**这才是跟线精度。**",
             "",
-            "两条路线是不同坐标系下的同一条路径:`route_runtime.csv` 弧长 576.99 m、"
-            "`route_horizontal.csv` 弧长 602.42 m,逐点距离中位约 67 m。",
-            "",
             "本审计不自行重算水平化口径:那需要在此处复现跟线器的"
             "`q_ground_from_map` 冻结旋转与 `align_route_to_pose` 对齐,"
             "等于重新实现其内部逻辑,徒增不一致风险。",
             "",
-            "横向误差使用 FAST-LIO 自己报告的轨迹与运行时 CSV 比较。"
-            "如果这个误差很小、但现场视频里狗明显偏离地面路线，"
-            "问题就在定位真值而不是跟线器；这一步必须用固定机位视频或"
-            "地面标记作为外部真值，任何纯车载日志都无法独立证明。",
+            "即使跟线器内部误差很小,也只能证明它跟住了已加载路线。"
+            "它不能证明重启后这条路线仍与现实地面重合;后者必须用固定机位视频、"
+            "地面标记或其他外部定位真值验证。",
             "",
         ]
     )

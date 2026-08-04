@@ -1,0 +1,10 @@
+{
+  "schema": "go2.vendor_lock.v1",
+  "name": "OctoMap",
+  "upstream": "https://github.com/OctoMap/octomap",
+  "version": "1.9.7",
+  "ubuntuPackage": "liboctomap-dev",
+  "ubuntuJammyVersion": "1.9.7+dfsg-3",
+  "license": "BSD-3-Clause",
+  "purpose": "Use computeDiscreteUpdate key-ray traversal to prove per-pass free-space observability before classifying an absent object as transient."
+}

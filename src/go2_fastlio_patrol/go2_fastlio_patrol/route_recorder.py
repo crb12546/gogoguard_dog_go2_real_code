@@ -19,7 +19,11 @@ class RouteRecorder(Node):
         super().__init__('route_recorder')
 
         self.declare_parameter('odom_topic', '/Odometry')
-        self.declare_parameter('route_file', '/home/unitree/go2_fastlio_ws/src/go2_fastlio_patrol/routes/route_demo.csv')
+        self.declare_parameter(
+            'route_file',
+            '/home/unitree/go2_fastlio_ws/src/'
+            'go2_fastlio_patrol/routes/route_demo.csv',
+        )
         self.declare_parameter('min_distance', 0.4)
         self.declare_parameter('default_speed', 0.20)
         self.declare_parameter('startup_enable_file', '')
@@ -51,7 +55,7 @@ class RouteRecorder(Node):
             10
         )
 
-        self.get_logger().info(f'route_recorder started')
+        self.get_logger().info('route_recorder started')
         self.get_logger().info(f'odom_topic: {self.odom_topic}')
         self.get_logger().info(f'route_file: {self.route_file}')
         self.get_logger().info(f'min_distance: {self.min_distance}')

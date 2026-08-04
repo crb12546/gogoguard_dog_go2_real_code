@@ -1,0 +1,28 @@
+[Unit]
+Description=Go2 evidence-bound capture and GLIM mapping worker
+After=network-online.target go2-site-console.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=go2mapping
+Group=go2mapping
+WorkingDirectory=/opt/go2/gogoguard_dog_go2_real_code
+Environment=HOME=/var/lib/go2mapping
+EnvironmentFile=/etc/go2/mapping-worker.env
+Environment=PYTHONPATH=/opt/go2/gogoguard_dog_go2_real_code/services/go2_mapping_pipeline:/opt/go2/gogoguard_dog_go2_real_code/src/go2_site_ops
+ExecStart=/bin/bash /opt/go2/gogoguard_dog_go2_real_code/deploy/mapping_host/run_acquisition_worker.sh
+Restart=on-failure
+RestartSec=3
+# SIGINT lets rosbag2 finish metadata and close MCAP before systemd escalates.
+KillSignal=SIGINT
+KillMode=control-group
+TimeoutStopSec=90
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/data/go2
+
+[Install]
+WantedBy=multi-user.target

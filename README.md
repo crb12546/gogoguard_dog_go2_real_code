@@ -1,15 +1,50 @@
 # Go2 巡检狗 · 背板代码基线
 
-Unitree Go2 EDU 四足巡检狗背板(Jetson Orin NX / Ubuntu 20.04 / ROS2 Foxy)的源码基线。
-Livox MID-360 + FAST-LIO 激光 SLAM 定位;人工录 CSV 路线 → 自动巡线;接 llyj SaaS 云端。
+Unitree Go2 EDU 四足巡检狗背板的源码基线。历史真机是 Jetson Orin NX / Ubuntu 20.04 / ROS 2 Foxy；
+本轮目标运行环境是备用 NVMe 上的 Ubuntu 22.04 / ROS 2 Humble，在真机验收通过前不覆盖旧系统。
+Livox MID-360 + FAST-LIO 提供局部里程计，GLIM 负责离线建图，固定地图定位 + Nav2 负责巡检；系统接 llyj SaaS 云端。
 
-**代码已在真机上验证**:2026-08-01 在 Go2 U2 编译 **9/9 包通过,0 错误**,完整性自检 0 断裂。
+**代码已在真机上验证**：历史 Foxy 生产基线于 2026-08-01 编译 **9/9 包通过、0 错误**；
+目标 Jammy/Humble 用户态于 2026-08-02 在同一 Orin 的隔离 arm64 容器编译 **13/13 包通过**，
+持久 ROS 测试 **52 项、0 错误、0 失败**；Humble 建图 PointCloud2 真机源、字段和逐点时间也已
+只读验收通过。这仍不是生产部署、完整定位或运动验收。
 
 ---
 
-# 📖 从这里开始读
+# 当前开发入口
 
-### 1️⃣ [`docs/baseline/16_current_problems_and_plan.md`](docs/baseline/16_current_problems_and_plan.md) ← **先读这篇**
+本轮中期重构已经重新核对当前代码、狗端部署和原始巡检 trace。后续开发以下列当前文档为准：
+
+1. [`docs/current/00_system_model.md`](docs/current/00_system_model.md)：机器狗现在到底在做什么。
+2. [`docs/current/02_live_dog_audit_20260801.md`](docs/current/02_live_dog_audit_20260801.md)：GitHub、狗端和历史数据的实机核对结果。
+3. [`docs/current/01_refactor_strategy.md`](docs/current/01_refactor_strategy.md)：本次重构的边界、顺序和真机切换门禁。
+4. [`docs/current/03_navigation_rebuild_decision_20260802.md`](docs/current/03_navigation_rebuild_decision_20260802.md)：GLIM、持续定位、路线和避障的目标技术架构。
+5. [`docs/current/05_site_console_interaction_spec_20260802.md`](docs/current/05_site_console_interaction_spec_20260802.md)：现场采集、建图模式安全切换和地图审查台的完整交互契约。
+6. [`docs/current/06_continuous_localization_contract_20260802.md`](docs/current/06_continuous_localization_contract_20260802.md)：初始搜索、持续 `map -> odom` 定位和质量门。
+7. [`docs/current/07_historical_dataset_audit_20260802.md`](docs/current/07_historical_dataset_audit_20260802.md)：真机备份里的历史 bag 能验证什么、不能证明什么。
+8. [`docs/current/09_commissioning_acceptance_matrix_20260802.md`](docs/current/09_commissioning_acceptance_matrix_20260802.md)：离线、静态真机和运动真机分别要什么证据，以及当前是否真正验收。
+9. [`docs/current/13_mapping_host_dependency_contract_20260802.md`](docs/current/13_mapping_host_dependency_contract_20260802.md)：建图电脑上 GLIM、Open3D、PDAL/GDAL、Potree 和审查台前端如何锁定、安装和启动验真。
+
+当前仓库按运行边界分为：
+
+```text
+src/                              狗上 ROS 2 实时程序
+services/go2_mapping_pipeline/   建图主机上的 GLIM 制图流水线
+apps/go2_site_console/           现场人员使用的建图交付台
+docs/current/                    当前系统事实和已确认决策
+```
+
+这不是把三个系统重新揉成一个程序。它们只是在同一仓库共同版本化：现场交付台只能调用版本化 API，
+建图主机只生产不可变审阅版和精简真机 release，狗端只接收通过哈希、机器人 ID、雷达 ID 和验收证据核验的
+release。三者分别部署、分别启动、分别失败，不共享临时目录。
+
+`docs/baseline/` 保留旧阶段的完整分析和推理过程，但其中的重构结论、文件行号和部分运行口径不是本轮执行依据。
+
+---
+
+# 📖 旧基线资料
+
+### 1️⃣ [`docs/baseline/16_current_problems_and_plan.md`](docs/baseline/16_current_problems_and_plan.md)
 
 **现状 · 问题 · 改法。** 先总后细:
 
@@ -80,7 +115,7 @@ Livox MID-360 + FAST-LIO 激光 SLAM 定位;人工录 CSV 路线 → 自动巡�
 ① 详细解析背板程序          ✅ 完成(docs/baseline/ 17 篇)
 ② 删掉肯定用不上的          ✅ 完成(真机编译 9/9 通过验证)
 ③ 分析代码,给改造方案      ✅ 完成(16 篇 = 主交付,15 篇 = 执行细节)
-④ 改造狗                    ⏳ 待用户确认方向后开始
+④ 中期重构                  🚧 进行中（首轮已部署真机；运动安全验证尚未执行）
 ```
 
 ---
@@ -93,13 +128,20 @@ Livox MID-360 + FAST-LIO 激光 SLAM 定位;人工录 CSV 路线 → 自动巡�
 - **不含编译产物**,部署前必须 `colcon build`(真机实测 5 分 38 秒)
 - 另需:云端凭证 `~/.config/go2_saas.env`、基准地图 `maps/console/xbf.pcd`
 
-## 删除后自检
+## 开发回归
 
 ```bash
+python3 -m unittest discover -s tests -v
+PYTHONPATH=src/go2_fastlio_patrol \
+  python3 -m unittest discover \
+  -s src/go2_fastlio_patrol/test -p 'test_patrol_control.py' -v
+python3 -m compileall -q \
+  scripts src/go2_fastlio_patrol src/go2_site_ops src/go2_nav2_runtime \
+  services/go2_mapping_pipeline apps/go2_site_console/backend tests tools
 python3 tools/check_integrity.py
 ```
-6 项检查:Python import / setup.py 入口 / saas 脚本引用 / shell 引用 /
-CMakeLists 源文件 / 测试 import。**真机实测 0 断裂。**
+
+当前顶层回归包含 **531 个现役链路/契约测试**（这台 Mac 的系统 Python 因缺少可执行的 NumPy/OpenCV/Open3D/PyYAML 分析环境跳过 29 项），另有 **36 个巡检控制回归**；两组均 0 失败，仓库完整性检查 0 断裂。Linux x86_64 目标环境的 84 个 Python wheel 和 199 个 PDAL/GDAL Conda 包已全部下载并逐包核对 SHA-256，但这不替代正式 Ubuntu 建图电脑上的运行探针。新增覆盖坐标契约、重力对齐的 LIO 初始化、安装外参与 MID360 内参组合、绑定具体狗/雷达的 release 标定包、新场地第一遍走线、按时间戳把现场路线注册到 GLIM `map` 轨迹、参考路线与安装标定的哈希门禁、短时多帧初始定位证据、候选筛选预算与定位失效看门狗、真实机身里程计、MID360 PointCloud2 字段与绝对逐点事件时间、采集高亮、现场 ROS 数据接入、狗端/日常运行互斥的建图模式、双轮消息活性预检、可刷新恢复的预检租约、静态真机验收回执、录包与覆盖证据同步门、采集收尾、可恢复的 rosbag→GLIM 后台、历史 Livox 时间归一化转换、自动 pass marker、OctoMap 跨遍可观测性、按采集轮次注册的 PLY→Potree 同视角对照、可撤回审阅、审阅证据硬门禁、每道审阅任务自动回到标题、现场规则来源、精确禁入多边形、保存前冲突路段高亮、现场人员中文动作提示、Unitree 物理状态门禁、GLIM 任务、Humble/Unitree 依赖锁、历史 bag 证据分级、PLY 到 Potree 的受支持 LAS 桥接、带地图坐标的二维总览、Potree 字节流、不可变地图版本、持续定位状态机、未激活候选地图回放、逐 bag/计划/轨迹三层内容封存、外部真值安全场景、精简真机 release、原子安装、整代运行时切换和发布回执；完整性检查覆盖 Python import、setup.py 入口、SaaS 脚本引用、shell 引用、CMake 源文件和测试 import。历史真机基线为 **Orin Python 3.8.10 全部通过，0 断裂**；本轮目标源码已在真机 Orin 的隔离 Jammy/Humble arm64 用户态完成 13 包构建和 52 项 ROS 测试，并完成建图原始源静态验收，仍需完成安装标定、完整目标运行时、性能与运动验收。
 
 ---
 
@@ -128,3 +170,5 @@ CMakeLists 源文件 / 测试 import。**真机实测 0 断裂。**
 **⑤ 雷达和 FAST-LIO 不是开机自启。**
 开机只有 4 个服务(命令/视频/补传/有线SSH救援)。雷达+定位是收到巡检命令后才拉起的。
 仓库里有 `deploy/systemd_user/go2-fastlio-base.service` 这个文件,但**狗上从未安装**。
+
+目标架构已经新增 `deploy/systemd_user/go2-active-map-runtime.service`：它在基础雷达/FAST-LIO 就绪后常驻启动固定地图定位、Nav2、碰撞监视、最终安全门和 UDP 运动桥。SaaS 的 `startPatrol` 因而只调用已就绪的 `/go2/patrol/start`，不再在命令路径中启动几十个进程。该服务仍未安装到真狗的现役生产目录，必须在安装标定和候选运行时真机验收后切换。

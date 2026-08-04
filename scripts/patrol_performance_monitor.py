@@ -20,6 +20,12 @@ from pathlib import Path
 PROCESS_PATTERNS = {
     "livox": re.compile(r"livox_ros_driver2_node|livox_ros_drive"),
     "fastlio": re.compile(r"fastlio_mapping"),
+    "continuous_localizer": re.compile(r"continuous_map_localizer"),
+    "cloud_transformer": re.compile(r"calibrated_cloud_transformer"),
+    "nav2_controller": re.compile(r"controller_server"),
+    "velocity_smoother": re.compile(r"velocity_smoother"),
+    "collision_monitor": re.compile(r"collision_monitor"),
+    "runtime_manager": re.compile(r"patrol_runtime_manager"),
     "follower": re.compile(r"waypoint_follower"),
     "safe": re.compile(r"unitree_safe_cmd_node"),
     "sender": re.compile(r"cmd_vel_udp_sender"),
@@ -30,6 +36,63 @@ PROCESS_PATTERNS = {
     "experiment_telemetry": re.compile(r"go2_experiment_telemetry"),
     "performance_monitor": re.compile(r"patrol_performance_monitor"),
 }
+
+
+class RotatingTextOutput:
+    """Append line-oriented telemetry with bounded local retention."""
+
+    def __init__(self, path, max_bytes, retained_files):
+        self.path = Path(path)
+        self.max_bytes = int(max_bytes)
+        self.retained_files = int(retained_files)
+        if not 1048576 <= self.max_bytes <= 1073741824:
+            raise ValueError("rotate-bytes must be within [1 MiB, 1 GiB]")
+        if not 2 <= self.retained_files <= 128:
+            raise ValueError("rotate-files must be within [2, 128]")
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.handle = None
+        self.size = 0
+        self.last_fsync = time.monotonic()
+        self._open()
+
+    def _open(self):
+        self.handle = self.path.open("a", buffering=1, encoding="utf-8")
+        try:
+            self.size = self.path.stat().st_size
+        except OSError:
+            self.size = 0
+
+    def _rotate(self):
+        self.close()
+        oldest = Path(str(self.path) + ".%d" % self.retained_files)
+        oldest.unlink(missing_ok=True)
+        for index in range(self.retained_files - 1, 0, -1):
+            source = Path(str(self.path) + ".%d" % index)
+            target = Path(str(self.path) + ".%d" % (index + 1))
+            if source.exists():
+                os.replace(source, target)
+        if self.path.exists():
+            os.replace(self.path, Path(str(self.path) + ".1"))
+        self._open()
+
+    def write_line(self, line):
+        encoded_size = len((line + "\n").encode("utf-8"))
+        if self.size and self.size + encoded_size > self.max_bytes:
+            self._rotate()
+        self.handle.write(line + "\n")
+        self.size += encoded_size
+        now = time.monotonic()
+        if now - self.last_fsync >= 1.0:
+            self.handle.flush()
+            os.fsync(self.handle.fileno())
+            self.last_fsync = now
+
+    def close(self):
+        if self.handle is None or self.handle.closed:
+            return
+        self.handle.flush()
+        os.fsync(self.handle.fileno())
+        self.handle.close()
 
 
 def read_text(path, default=""):
@@ -604,12 +667,34 @@ def parse_args():
         "--filesystem-path",
         default="/home/unitree/go2_fastlio_ws/patrol_logs",
     )
+    parser.add_argument(
+        "--output",
+        default="",
+        help="optional JSONL/text output; stdout remains the default",
+    )
+    parser.add_argument("--rotate-bytes", type=int, default=67108864)
+    parser.add_argument("--rotate-files", type=int, default=8)
     return parser.parse_args()
 
 
 def main():
     args = parse_args()
     interval = max(0.25, float(args.interval))
+    output = None
+    if args.output:
+        output = RotatingTextOutput(
+            args.output,
+            args.rotate_bytes,
+            args.rotate_files,
+        )
+
+    def emit(prefix, payload):
+        line = prefix + " " + json.dumps(payload, sort_keys=True)
+        if output is None:
+            print(line, flush=True)
+        else:
+            output.write_line(line)
+
     ticks_per_second = float(os.sysconf("SC_CLK_TCK"))
     stopping = False
 
@@ -629,22 +714,18 @@ def main():
     previous_udp = udp_counters()
     deadline = previous_mono + interval
 
-    print(
-        "PERF_MONITOR_START "
-        + json.dumps(
-            {
-                "interval_s": interval,
-                "nvpmodel_status": read_text(
-                    "/var/lib/nvpmodel/status",
-                    "unknown",
-                ),
-                "kernel": read_text("/proc/sys/kernel/osrelease", "unknown"),
-                "filesystem": filesystem_snapshot(args.filesystem_path),
-                "wall_time": iso_time(),
-            },
-            sort_keys=True,
-        ),
-        flush=True,
+    emit(
+        "PERF_MONITOR_START",
+        {
+            "interval_s": interval,
+            "nvpmodel_status": read_text(
+                "/var/lib/nvpmodel/status",
+                "unknown",
+            ),
+            "kernel": read_text("/proc/sys/kernel/osrelease", "unknown"),
+            "filesystem": filesystem_snapshot(args.filesystem_path),
+            "wall_time": iso_time(),
+        },
     )
 
     while not stopping:
@@ -737,10 +818,7 @@ def main():
             },
             "process_scheduling": process_details,
         }
-        print(
-            "PERF_SAMPLE " + json.dumps(record, sort_keys=True),
-            flush=True,
-        )
+        emit("PERF_SAMPLE", record)
 
         previous_mono = now_mono
         previous_cpu = cpu
@@ -752,11 +830,9 @@ def main():
         while deadline <= now_mono:
             deadline += interval
 
-    print(
-        "PERF_MONITOR_STOP "
-        + json.dumps({"wall_time": iso_time()}, sort_keys=True),
-        flush=True,
-    )
+    emit("PERF_MONITOR_STOP", {"wall_time": iso_time()})
+    if output is not None:
+        output.close()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,61 @@
+{
+  "schema": "go2.glim_source_compatibility_validation.v1",
+  "testedAt": "2026-08-02T22:55:07+08:00",
+  "result": "passed",
+  "lock": {
+    "path": "dependencies/glim.lock.json",
+    "sha256": "51e33d6ecd7970cb9a9a33a950621b47f00abccb42ebb2d10a5b6d426b9222d8"
+  },
+  "verifier": {
+    "path": "tools/verify_glim_installation.py",
+    "sha256": "4e6c1c0d2b4a153268e33f324771523315ac8d0a64156ea5d04620831a78e6d4"
+  },
+  "sources": [
+    {
+      "component": "glim",
+      "commit": "aafbbff547bef21e48234ed3f810729552c2aa80",
+      "path": "src/glim/mapping/global_mapping.cpp",
+      "sourceSha256": "1b98cf86362139ab22d6476dfa3b38036427d4a3c5d5edd3d89cfcb7979c8fec",
+      "tokenSetSha256": "90eb98784cc1889242c1447f200308bef722a1f5358390df2740b46ddce6b7d1"
+    },
+    {
+      "component": "glim_ros2",
+      "commit": "4dccdaa4a1b27a3ab324981336a8fdb4ea67f1b4",
+      "path": "src/glim_ros/glim_ros.cpp",
+      "sourceSha256": "50c53ce8be735865b03bdac095ac23156d3bddbd64174a9f8f4309c8e85889df",
+      "tokenSetSha256": "fb21f99fef43f7a12f4e26e2f0fb0b795834886f41d21f6759a8268e70fe477c"
+    },
+    {
+      "component": "glim_ros2",
+      "commit": "4dccdaa4a1b27a3ab324981336a8fdb4ea67f1b4",
+      "path": "src/glim_rosbag.cpp",
+      "sourceSha256": "8287f137cf9115c6a538344e498be1d0b25b0e1b2086f232eea05b7882c3e4c2",
+      "tokenSetSha256": "4d75650274327bcbb0660e722a47a05aaed1bccd391efad588af9e6ead79ed1d"
+    },
+    {
+      "component": "glim_ros2",
+      "commit": "4dccdaa4a1b27a3ab324981336a8fdb4ea67f1b4",
+      "path": "src/offline_viewer.cpp",
+      "sourceSha256": "f6c60b7e997eea11e7d7088fb8b316b95701a7f7c58aafeaa67f685b30895d7b",
+      "tokenSetSha256": "bb1407669de8038c7d0cbe8a4bedb2a6ced09f04819ca2c6e8471feb8211fb7e"
+    }
+  ],
+  "tests": {
+    "targeted": {
+      "command": "python3 -m unittest -v tests.test_glim_installation_contract tests.test_mapping_pipeline",
+      "ran": 17,
+      "failed": 0
+    },
+    "repository": {
+      "command": "python3 -m unittest discover -v",
+      "ran": 454,
+      "failed": 0,
+      "skipped": 23
+    },
+    "negativeCase": "Removing the locked traj_lidar.txt dump token rejects installation sealing."
+  },
+  "scope": {
+    "proved": "The pinned upstream source still exposes every GLIM interface required by the mapping pipeline, and the proof is sealed into installation receipts.",
+    "notProved": "No Ubuntu 22.04 x86_64 build, binary runtime, or end-to-end rosbag replay was performed by this validation."
+  }
+}

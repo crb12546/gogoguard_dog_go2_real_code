@@ -14,6 +14,7 @@
 
 #include "geometry_msgs/msg/twist.hpp"
 #include "rclcpp/rclcpp.hpp"
+#include "go2_cmd_vel_bridge/command_safety.hpp"
 
 namespace
 {
@@ -120,13 +121,6 @@ public:
   }
 
 private:
-  float limit(double v, double m)
-  {
-    if (v > m) return static_cast<float>(m);
-    if (v < -m) return static_cast<float>(-m);
-    return static_cast<float>(v);
-  }
-
   void callback(const geometry_msgs::msg::Twist::SharedPtr msg)
   {
     const uint64_t callback_start_ns = steady_now_ns();
@@ -141,10 +135,18 @@ private:
     pkt.version = kCmdPacketVersion;
     pkt.packet_size = sizeof(CmdPacket);
     pkt.sequence = ++sequence_;
-    pkt.vx = limit(msg->linear.x, max_vx_);
-    pkt.vy = static_cast<float>(
-      unitree_vy_sign_ * limit(msg->linear.y, max_vy_));
-    pkt.vyaw = limit(msg->angular.z, max_vyaw_);
+    const auto command = go2_cmd_vel_bridge::sanitize_planar_command(
+      msg->linear.x, msg->linear.y, msg->angular.z,
+      max_vx_, max_vy_, max_vyaw_);
+    pkt.vx = command.vx;
+    pkt.vy = static_cast<float>(unitree_vy_sign_ * command.vy);
+    pkt.vyaw = command.vyaw;
+    if (!command.valid) {
+      ++invalid_commands_;
+      RCLCPP_ERROR_THROTTLE(
+        this->get_logger(), *this->get_clock(), 1000,
+        "non-finite or invalid cmd_vel rejected; sending immediate zero command");
+    }
     pkt.send_steady_ns = steady_now_ns();
     pkt.send_system_ns = system_now_ns();
 
@@ -182,7 +184,7 @@ private:
       this->get_logger(),
       "TIMING_SENDER ros_gap_ms=%.3f/%.3f/%.3f "
       "callback_ms=%.3f/%.3f/%.3f sendto_ms=%.3f/%.3f/%.3f "
-      "cmd_age_ms=%.3f count=%llu errors=%llu errno=%d seq=%llu "
+      "cmd_age_ms=%.3f count=%llu errors=%llu invalid=%llu errno=%d seq=%llu "
       "cmd=(%.3f,%.3f,%.3f)",
       gap.average, gap.p95, gap.maximum,
       callback.average, callback.p95, callback.maximum,
@@ -190,20 +192,22 @@ private:
       cmd_age_ms,
       static_cast<unsigned long long>(callback_count_),
       static_cast<unsigned long long>(send_errors_),
+      static_cast<unsigned long long>(invalid_commands_),
       last_errno_,
       static_cast<unsigned long long>(sequence_),
       last_vx_, last_vy_, last_vyaw_);
 
     if (
       gap.maximum > 100.0 || callback.maximum > 25.0 ||
-      send.maximum > 10.0 || send_errors_ > 0)
+      send.maximum > 10.0 || send_errors_ > 0 || invalid_commands_ > 0)
     {
       RCLCPP_WARN(
         this->get_logger(),
         "TIMING_ALERT_SENDER ros_gap_max_ms=%.3f callback_max_ms=%.3f "
-        "sendto_max_ms=%.3f errors=%llu errno=%d",
+        "sendto_max_ms=%.3f errors=%llu invalid=%llu errno=%d",
         gap.maximum, callback.maximum, send.maximum,
-        static_cast<unsigned long long>(send_errors_), last_errno_);
+        static_cast<unsigned long long>(send_errors_),
+        static_cast<unsigned long long>(invalid_commands_), last_errno_);
     }
 
     callback_gaps_ms_.clear();
@@ -211,6 +215,7 @@ private:
     send_call_ms_.clear();
     callback_count_ = 0;
     send_errors_ = 0;
+    invalid_commands_ = 0;
     last_errno_ = 0;
   }
 
@@ -226,6 +231,7 @@ private:
   uint64_t last_callback_ns_{0};
   uint64_t callback_count_{0};
   uint64_t send_errors_{0};
+  uint64_t invalid_commands_{0};
   int last_errno_{0};
   float last_vx_{0.0f};
   float last_vy_{0.0f};

@@ -1,0 +1,13 @@
+{
+  "schema": "go2.vendor_lock.v1",
+  "name": "PotreeConverter",
+  "repository": "https://github.com/potree/PotreeConverter.git",
+  "tag": "2.1.1",
+  "commit": "d9387d52807bf8936fe98096b9992ea13b50ba94",
+  "license": "BSD-2-Clause",
+  "runtimeLibraries": [
+    "bin/liblaszip.so"
+  ],
+  "inputContract": "LAS/LAZ only; GLIM PLY must pass through the pinned PDAL bridge",
+  "purpose": "Generate the immutable Potree 2.x metadata.json, hierarchy.bin and octree.bin review artifact."
+}

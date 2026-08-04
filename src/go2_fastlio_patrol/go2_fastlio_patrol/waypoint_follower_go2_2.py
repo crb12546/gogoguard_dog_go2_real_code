@@ -8,13 +8,12 @@ from rclpy.node import Node
 from nav_msgs.msg import Odometry
 from geometry_msgs.msg import Twist
 
-
-def normalize_angle(a):
-    while a > math.pi:
-        a -= 2.0 * math.pi
-    while a < -math.pi:
-        a += 2.0 * math.pi
-    return a
+from go2_fastlio_patrol.controller_core import (
+    lookahead_index,
+    nearest_global,
+    nearest_window,
+    target_command,
+)
 
 
 def yaw_from_quaternion(q):
@@ -29,7 +28,11 @@ class WaypointFollower(Node):
 
         self.declare_parameter('odom_topic', '/Odometry')
         self.declare_parameter('cmd_topic', '/patrol_cmd')
-        self.declare_parameter('route_file', '/home/unitree/go2_fastlio_ws/src/go2_fastlio_patrol/routes/route_demo.csv')
+        self.declare_parameter(
+            'route_file',
+            '/home/unitree/go2_fastlio_ws/src/'
+            'go2_fastlio_patrol/routes/route_demo.csv',
+        )
 
         self.declare_parameter('v_base', 0.25)
         self.declare_parameter('max_vx', 0.25)
@@ -134,39 +137,30 @@ class WaypointFollower(Node):
             self.initialized = True
 
             d0 = self.distance_to_index(0)
-            self.get_logger().info(f'init nearest_index={self.nearest_index}, distance_to_start={d0:.3f}')
+            self.get_logger().info(
+                f'init nearest_index={self.nearest_index}, '
+                f'distance_to_start={d0:.3f}'
+            )
 
     def distance_to_index(self, i):
         p = self.route[i]
         return math.hypot(p['x'] - self.current_x, p['y'] - self.current_y)
 
     def find_nearest_global(self):
-        best_i = 0
-        best_d = 1e9
-        for i, p in enumerate(self.route):
-            d = math.hypot(p['x'] - self.current_x, p['y'] - self.current_y)
-            if d < best_d:
-                best_d = d
-                best_i = i
-        return best_i
+        return nearest_global(
+            self.route,
+            self.current_x,
+            self.current_y,
+        )
 
     def find_nearest_window(self):
-        n = len(self.route)
-
-        start = max(0, self.nearest_index - self.search_window)
-        end = min(n - 1, self.nearest_index + self.search_window)
-
-        best_i = self.nearest_index
-        best_d = 1e9
-
-        for i in range(start, end + 1):
-            p = self.route[i]
-            d = math.hypot(p['x'] - self.current_x, p['y'] - self.current_y)
-            if d < best_d:
-                best_d = d
-                best_i = i
-
-        return best_i, best_d
+        return nearest_window(
+            self.route,
+            self.current_x,
+            self.current_y,
+            self.nearest_index,
+            self.search_window,
+        )
 
     def update_nearest_index(self):
         new_i, new_d = self.find_nearest_window()
@@ -183,7 +177,8 @@ class WaypointFollower(Node):
         if new_d > self.relocalize_distance:
             global_i = self.find_nearest_global()
             self.get_logger().warn(
-                f'far from local route: d={new_d:.2f}, relocalize nearest_index {self.nearest_index} -> {global_i}'
+                f'far from local route: d={new_d:.2f}, relocalize '
+                f'nearest_index {self.nearest_index} -> {global_i}'
             )
             self.nearest_index = global_i
 
@@ -193,24 +188,12 @@ class WaypointFollower(Node):
             self.last_progress_time = time.time()
 
     def compute_lookahead_index(self):
-        n = len(self.route)
-        i = self.nearest_index
-        acc = 0.0
-
-        while True:
-            ni = i + self.direction
-
-            if ni < 0 or ni >= n:
-                return i
-
-            p0 = self.route[i]
-            p1 = self.route[ni]
-            seg = math.hypot(p1['x'] - p0['x'], p1['y'] - p0['y'])
-            acc += seg
-            i = ni
-
-            if acc >= self.lookahead_distance:
-                return i
+        return lookahead_index(
+            self.route,
+            self.nearest_index,
+            self.direction,
+            self.lookahead_distance,
+        )
 
     def publish_stop(self):
         cmd = Twist()
@@ -269,23 +252,22 @@ class WaypointFollower(Node):
         self.target_index = self.compute_lookahead_index()
 
         target = self.route[self.target_index]
-        dx = target['x'] - self.current_x
-        dy = target['y'] - self.current_y
-        dist_to_target = math.hypot(dx, dy)
-
-        target_angle = math.atan2(dy, dx)
-        alpha = normalize_angle(target_angle - self.current_yaw)
-
-        yaw_rate = self.k_yaw * alpha
-        yaw_rate = max(-self.max_yaw_rate, min(self.max_yaw_rate, yaw_rate))
-
-        # 目标点角度太大：先原地转，不要边走边冲偏
-        if abs(alpha) > self.turn_in_place_angle:
-            vx = 0.0
-        elif abs(alpha) > self.slow_down_angle:
-            vx = min(self.v_base * 0.5, self.max_vx)
-        else:
-            vx = min(self.v_base, self.max_vx)
+        command = target_command(
+            target,
+            self.current_x,
+            self.current_y,
+            self.current_yaw,
+            self.v_base,
+            self.max_vx,
+            self.k_yaw,
+            self.max_yaw_rate,
+            self.turn_in_place_angle,
+            self.slow_down_angle,
+        )
+        dist_to_target = command['distance']
+        alpha = command['alpha']
+        vx = command['vx']
+        yaw_rate = command['yaw_rate']
 
         # 卡住检测：长时间没有路线索引进展时，重新找最近点
         now = time.time()

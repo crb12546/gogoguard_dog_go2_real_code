@@ -8,11 +8,13 @@ OUT_DIR=${Z1PRO_OUT_DIR:-/home/unitree/go2_fastlio_ws/patrol_logs/videos}
 WAIT_VALID_TIME=${Z1PRO_WAIT_VALID_TIME:-1}
 WAIT_VALID_TIME_SCRIPT=${GO2_WAIT_VALID_TIME_SCRIPT:-/home/unitree/go2_fastlio_ws/scripts/wait_valid_time.sh}
 TIME_WAIT_TIMEOUT=${GO2_TIME_WAIT_TIMEOUT:-180}
+PIPELINE_START_TIMEOUT=${Z1PRO_PIPELINE_START_TIMEOUT:-10}
 
 mkdir -p "$OUT_DIR"
 
 gst_pid=""
 tmp=""
+gst_log=""
 
 stop_gst() {
   local pid=$1
@@ -41,6 +43,9 @@ abort_record() {
   stop_gst "${gst_pid:-}"
   if [ -n "${tmp:-}" ]; then
     rm -f "$tmp"
+  fi
+  if [ -n "${gst_log:-}" ]; then
+    rm -f "$gst_log"
   fi
   exit 130
 }
@@ -72,23 +77,62 @@ timestamp() {
 
 case "$MODE" in
   record)
+    if ! [[ "$SEGMENT_SECONDS" =~ ^[0-9]+$ ]] || [ "$SEGMENT_SECONDS" -le 0 ]; then
+      echo "record seconds must be a positive integer" >&2
+      exit 2
+    fi
+    if ! [[ "$PIPELINE_START_TIMEOUT" =~ ^[0-9]+$ ]] || [ "$PIPELINE_START_TIMEOUT" -le 0 ]; then
+      echo "Z1PRO_PIPELINE_START_TIMEOUT must be a positive integer" >&2
+      exit 2
+    fi
     wait_valid_time
     ts=$(timestamp)
     out="$OUT_DIR/z1pro_${ts}_${SEGMENT_SECONDS}s.mp4"
     tmp="$OUT_DIR/.z1pro_${ts}_${SEGMENT_SECONDS}s.tmp.mp4"
+    gst_log="$OUT_DIR/.z1pro_${ts}_${SEGMENT_SECONDS}s.gst.log"
     trap abort_record INT TERM
     echo "$out"
-    gst-launch-1.0 -e -q \
+    # -m is required for the PLAYING-state gate below; -q would suppress the
+    # bus messages even when -m is present. Output stays in the temporary log.
+    gst-launch-1.0 -m -e \
       rtspsrc location="$RTSP_URL" protocols=tcp latency=100 \
-      ! rtph264depay ! h264parse config-interval=-1 ! mp4mux faststart=true ! filesink location="$tmp" &
+      ! rtph264depay ! h264parse config-interval=-1 ! mp4mux faststart=true ! filesink location="$tmp" \
+      >"$gst_log" 2>&1 &
     gst_pid=$!
+
+    # Measure the requested segment from the first playable stream, not from
+    # process creation. RTSP setup on the real Z-1Pro takes about 1-2 seconds;
+    # counting that time produced systematically short patrol clips.
+    pipeline_ready=0
+    for _ in $(seq 1 $((PIPELINE_START_TIMEOUT * 10))); do
+      if grep -q 'from element "pipeline0" (state-changed).*new-state=(GstState)GST_STATE_PLAYING' "$gst_log"; then
+        pipeline_ready=1
+        break
+      fi
+      if ! kill -0 "$gst_pid" 2>/dev/null; then
+        wait "$gst_pid" 2>/dev/null || true
+        echo "Z-1Pro pipeline exited before PLAYING" >&2
+        tail -n 40 "$gst_log" >&2 || true
+        rm -f "$tmp" "$gst_log"
+        exit 1
+      fi
+      sleep 0.1
+    done
+    if [ "$pipeline_ready" != "1" ]; then
+      echo "Z-1Pro pipeline did not reach PLAYING within ${PIPELINE_START_TIMEOUT}s" >&2
+      stop_gst "$gst_pid"
+      tail -n 40 "$gst_log" >&2 || true
+      rm -f "$tmp" "$gst_log"
+      exit 124
+    fi
+
     sleep "$SEGMENT_SECONDS"
     stop_gst "$gst_pid"
     trap - INT TERM
     if [ -s "$tmp" ]; then
       mv "$tmp" "$out"
     fi
-    rm -f "$tmp"
+    rm -f "$tmp" "$gst_log"
     test -s "$out"
     ;;
   snapshot)

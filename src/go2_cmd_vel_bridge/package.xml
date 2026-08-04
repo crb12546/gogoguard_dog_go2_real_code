@@ -1,11 +1,10 @@
 <?xml version="1.0"?>
-<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>go2_cmd_vel_bridge</name>
-  <version>0.0.0</version>
-  <description>TODO: Package description</description>
-  <maintainer email="unitree@todo.todo">unitree</maintainer>
-  <license>TODO: License declaration</license>
+  <version>0.1.0</version>
+  <description>Fail-closed UDP and Unitree SDK2 motion boundary for the Go2 runtime.</description>
+  <maintainer email="engineering@gogoguard.local">GoGoGuard</maintainer>
+  <license>Proprietary</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 

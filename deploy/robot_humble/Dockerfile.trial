@@ -1,0 +1,16 @@
+ARG ROS_BASE_IMAGE=ros:humble-ros-base-jammy
+FROM ${ROS_BASE_IMAGE}
+
+ARG DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ros-humble-rmw-cyclonedds-cpp \
+  && rm -rf /var/lib/apt/lists/*
+
+COPY deploy/robot_humble/humble_graph_probe.py /usr/local/bin/go2-humble-graph-probe
+RUN chmod 0555 /usr/local/bin/go2-humble-graph-probe
+
+ENV RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+    ROS2CLI_DISABLE_DAEMON=1
+
+ENTRYPOINT ["/ros_entrypoint.sh"]
+CMD ["python3", "/usr/local/bin/go2-humble-graph-probe"]

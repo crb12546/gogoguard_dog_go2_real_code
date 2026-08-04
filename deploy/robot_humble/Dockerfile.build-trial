@@ -1,0 +1,14 @@
+ARG ROS_BASE_IMAGE=ros:humble-ros-base-jammy
+FROM ${ROS_BASE_IMAGE}
+
+ARG DEBIAN_FRONTEND=noninteractive
+COPY deploy/robot_humble/apt-packages.txt /tmp/go2-apt-packages.txt
+RUN apt-get update \
+  && xargs -r -a /tmp/go2-apt-packages.txt apt-get install -y --no-install-recommends \
+  && rm -rf /var/lib/apt/lists/* /tmp/go2-apt-packages.txt
+
+ENV RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+    ROS2CLI_DISABLE_DAEMON=1
+
+ENTRYPOINT ["/ros_entrypoint.sh"]
+CMD ["bash"]

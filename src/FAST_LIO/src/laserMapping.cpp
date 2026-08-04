@@ -37,14 +37,17 @@
 #include <math.h>
 #include <thread>
 #include <fstream>
+#include <stdexcept>
 #include <csignal>
 #include <cstdio>
 #include <chrono>
+#include <atomic>
 #include <unistd.h>
 #include <Python.h>
 #include <so3_math.h>
 #include <rclcpp/rclcpp.hpp>
 #include <Eigen/Core>
+#include <Eigen/Geometry>
 #include "IMU_Processing.hpp"
 #include <nav_msgs/msg/odometry.hpp>
 #include <nav_msgs/msg/path.hpp>
@@ -96,7 +99,7 @@ double cube_len = 0, HALF_FOV_COS = 0, FOV_DEG = 0, total_distance = 0, lidar_en
 int    effct_feat_num = 0, time_log_counter = 0, scan_count = 0, publish_count = 0;
 int    iterCount = 0, feats_down_size = 0, NUM_MAX_ITERATIONS = 0, laserCloudValidNum = 0, pcd_save_interval = -1, pcd_index = 0;
 bool   point_selected_surf[100000] = {0};
-bool   lidar_pushed, flg_first_scan = true, flg_exit = false, flg_EKF_inited;
+bool   lidar_pushed, flg_first_scan = true, flg_EKF_inited;
 bool   scan_pub_en = false, dense_pub_en = false, scan_body_pub_en = false;
 bool    is_first_lidar = true;
 
@@ -141,6 +144,11 @@ V3D euler_cur;
 V3D position_last(Zero3d);
 V3D Lidar_T_wrt_IMU(Zero3d);
 M3D Lidar_R_wrt_IMU(Eye3d);
+// Validated fixed T_base_imu is supplied by the launch-time coordinate gate.
+// FAST-LIO estimates T_odom_imu, so its inverse is required to publish the
+// physical Go2 body pose T_odom_base without relabeling a tilted sensor frame.
+V3D IMU_T_wrt_BASE(Zero3d);
+M3D IMU_R_wrt_BASE(Eye3d);
 
 /*** EKF inputs and output ***/
 MeasureGroup Measures;
@@ -150,19 +158,10 @@ vect3 pos_lid;
 
 nav_msgs::msg::Path path;
 nav_msgs::msg::Odometry odomAftMapped;
-geometry_msgs::msg::Quaternion geoQuat;
 geometry_msgs::msg::PoseStamped msg_body_pose;
 
 shared_ptr<Preprocess> p_pre(new Preprocess());
 shared_ptr<ImuProcess> p_imu(new ImuProcess());
-
-void SigHandle(int sig)
-{
-    flg_exit = true;
-    std::cout << "catch sig %d" << sig << std::endl;
-    sig_buffer.notify_all();
-    rclcpp::shutdown();
-}
 
 inline void dump_lio_state_to_log(FILE *fp)  
 {
@@ -668,9 +667,26 @@ void publish_frame_body(rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::Shared
     sensor_msgs::msg::PointCloud2 laserCloudmsg;
     pcl::toROSMsg(*laserCloudIMUBody, laserCloudmsg);
     laserCloudmsg.header.stamp = get_ros_time(lidar_end_time);
-    laserCloudmsg.header.frame_id = "base_link";
+    // This legacy topic contains a LiDAR scan transformed only into the
+    // MID360's internal IMU frame. Preserve the topic for old recordings, but
+    // never claim that the tilted sensor IMU is the Go2 body frame.
+    laserCloudmsg.header.frame_id = "lidar_imu";
     pubLaserCloudFull_body->publish(laserCloudmsg);
     publish_count -= PUBFRAME_PERIOD;
+}
+
+// Target navigation stack input.  Unlike the legacy /cloud_registered_body
+// publication above, this message contains the undistorted scan in the actual
+// LiDAR frame and does not claim that the sensor's tilted frame is base_link.
+// A separately validated T_base_lidar transforms it into
+// /navigation/cloud_body.
+void publish_frame_lidar(rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr pubLaserCloudFull_lidar)
+{
+    sensor_msgs::msg::PointCloud2 laserCloudmsg;
+    pcl::toROSMsg(*feats_undistort, laserCloudmsg);
+    laserCloudmsg.header.stamp = get_ros_time(lidar_end_time);
+    laserCloudmsg.header.frame_id = "lidar_link";
+    pubLaserCloudFull_lidar->publish(laserCloudmsg);
 }
 
 void publish_effect_world(rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr pubLaserCloudEffect)
@@ -723,17 +739,27 @@ void save_to_pcd()
     pcd_writer.writeBinary(map_file_path, *pcl_wait_pub);
 }
 
+void get_base_pose(V3D &position, M3D &rotation)
+{
+    position = state_point.pos + state_point.rot * IMU_T_wrt_BASE;
+    rotation = state_point.rot.toRotationMatrix() * IMU_R_wrt_BASE;
+}
+
 template<typename T>
 void set_posestamp(T & out)
 {
-    out.pose.position.x = state_point.pos(0);
-    out.pose.position.y = state_point.pos(1);
-    out.pose.position.z = state_point.pos(2);
-    out.pose.orientation.x = geoQuat.x;
-    out.pose.orientation.y = geoQuat.y;
-    out.pose.orientation.z = geoQuat.z;
-    out.pose.orientation.w = geoQuat.w;
-    
+    V3D base_position;
+    M3D base_rotation;
+    get_base_pose(base_position, base_rotation);
+    Eigen::Quaterniond base_quaternion(base_rotation);
+    base_quaternion.normalize();
+    out.pose.position.x = base_position(0);
+    out.pose.position.y = base_position(1);
+    out.pose.position.z = base_position(2);
+    out.pose.orientation.x = base_quaternion.x();
+    out.pose.orientation.y = base_quaternion.y();
+    out.pose.orientation.z = base_quaternion.z();
+    out.pose.orientation.w = base_quaternion.w();
 }
 
 void publish_odometry(const rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr pubOdomAftMapped, std::unique_ptr<tf2_ros::TransformBroadcaster> & tf_br)
@@ -742,7 +768,20 @@ void publish_odometry(const rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPt
     odomAftMapped.child_frame_id = "base_link";
     odomAftMapped.header.stamp = get_ros_time(lidar_end_time);
     set_posestamp(odomAftMapped.pose);
-    pubOdomAftMapped->publish(odomAftMapped);
+    const M3D odom_R_base =
+        state_point.rot.toRotationMatrix() * IMU_R_wrt_BASE;
+    const V3D omega_imu = p_imu->angular_velocity_imu();
+    const V3D velocity_odom_base =
+        state_point.vel +
+        state_point.rot * omega_imu.cross(IMU_T_wrt_BASE);
+    const V3D velocity_base = odom_R_base.transpose() * velocity_odom_base;
+    const V3D omega_base = IMU_R_wrt_BASE.transpose() * omega_imu;
+    odomAftMapped.twist.twist.linear.x = velocity_base(0);
+    odomAftMapped.twist.twist.linear.y = velocity_base(1);
+    odomAftMapped.twist.twist.linear.z = velocity_base(2);
+    odomAftMapped.twist.twist.angular.x = omega_base(0);
+    odomAftMapped.twist.twist.angular.y = omega_base(1);
+    odomAftMapped.twist.twist.angular.z = omega_base(2);
     {
         const char *snapshot_tmp = "/dev/shm/go2_fastlio_latest_odom.tmp";
         const char *snapshot_path = "/dev/shm/go2_fastlio_latest_odom.txt";
@@ -815,6 +854,13 @@ void publish_odometry(const rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPt
         odomAftMapped.pose.covariance[i*6 + 4] = P(k, 1);
         odomAftMapped.pose.covariance[i*6 + 5] = P(k, 2);
     }
+    odomAftMapped.twist.covariance.fill(0.0);
+    for (int i = 0; i < 3; ++i)
+    {
+        odomAftMapped.twist.covariance[i * 6 + i] = P(12 + i, 12 + i);
+        odomAftMapped.twist.covariance[(i + 3) * 6 + i + 3] = gyr_cov;
+    }
+    pubOdomAftMapped->publish(odomAftMapped);
 
     geometry_msgs::msg::TransformStamped trans;
     trans.header.frame_id = "odom";
@@ -828,6 +874,72 @@ void publish_odometry(const rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPt
     trans.transform.rotation.y = odomAftMapped.pose.pose.orientation.y;
     trans.transform.rotation.z = odomAftMapped.pose.pose.orientation.z;
     tf_br->sendTransform(trans);
+}
+
+// Mount calibration deliberately runs before T_base_lidar exists.  Publish the
+// pose that FAST-LIO actually estimates in that mode: T_calibration_odom_lidar.
+// This topic has a dedicated namespace, does not publish TF, and never relabels
+// the tilted sensor as base_link.
+void publish_calibration_lidar_odometry(
+    const rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr pubCalibrationLidarOdom)
+{
+    nav_msgs::msg::Odometry message;
+    message.header.frame_id = "calibration_odom";
+    message.child_frame_id = "lidar_link";
+    message.header.stamp = get_ros_time(lidar_end_time);
+
+    const V3D lidar_position =
+        state_point.pos + state_point.rot * state_point.offset_T_L_I;
+    const M3D calibration_R_lidar =
+        state_point.rot.toRotationMatrix() *
+        state_point.offset_R_L_I.toRotationMatrix();
+    Eigen::Quaterniond lidar_quaternion(calibration_R_lidar);
+    lidar_quaternion.normalize();
+    message.pose.pose.position.x = lidar_position(0);
+    message.pose.pose.position.y = lidar_position(1);
+    message.pose.pose.position.z = lidar_position(2);
+    message.pose.pose.orientation.x = lidar_quaternion.x();
+    message.pose.pose.orientation.y = lidar_quaternion.y();
+    message.pose.pose.orientation.z = lidar_quaternion.z();
+    message.pose.pose.orientation.w = lidar_quaternion.w();
+
+    const V3D omega_imu = p_imu->angular_velocity_imu();
+    const V3D velocity_calibration_lidar =
+        state_point.vel +
+        state_point.rot * omega_imu.cross(state_point.offset_T_L_I);
+    const V3D velocity_lidar =
+        calibration_R_lidar.transpose() * velocity_calibration_lidar;
+    const V3D omega_lidar =
+        state_point.offset_R_L_I.conjugate() * omega_imu;
+    message.twist.twist.linear.x = velocity_lidar(0);
+    message.twist.twist.linear.y = velocity_lidar(1);
+    message.twist.twist.linear.z = velocity_lidar(2);
+    message.twist.twist.angular.x = omega_lidar(0);
+    message.twist.twist.angular.y = omega_lidar(1);
+    message.twist.twist.angular.z = omega_lidar(2);
+
+    // The EKF covariance is expressed at the internal IMU origin.  Retain its
+    // conservative position/rotation blocks here; the calibration solver uses
+    // measured repeatability and holdout residuals rather than treating these
+    // approximate values as ground truth.
+    const auto covariance = kf.get_P();
+    for (int i = 0; i < 6; ++i)
+    {
+        const int k = i < 3 ? i + 3 : i - 3;
+        message.pose.covariance[i * 6 + 0] = covariance(k, 3);
+        message.pose.covariance[i * 6 + 1] = covariance(k, 4);
+        message.pose.covariance[i * 6 + 2] = covariance(k, 5);
+        message.pose.covariance[i * 6 + 3] = covariance(k, 0);
+        message.pose.covariance[i * 6 + 4] = covariance(k, 1);
+        message.pose.covariance[i * 6 + 5] = covariance(k, 2);
+    }
+    message.twist.covariance.fill(0.0);
+    for (int i = 0; i < 3; ++i)
+    {
+        message.twist.covariance[i * 6 + i] = covariance(12 + i, 12 + i);
+        message.twist.covariance[(i + 3) * 6 + i + 3] = gyr_cov;
+    }
+    pubCalibrationLidarOdom->publish(message);
 }
 
 void publish_path(rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr pubPath)
@@ -852,6 +964,10 @@ void h_share_model(state_ikfom &s, esekfom::dyn_share_datastruct<double> &ekfom_
     laserCloudOri->clear(); 
     corr_normvect->clear(); 
     total_residual = 0.0; 
+    std::atomic<int> full_neighbor_count(0);
+    std::atomic<int> distance_gate_count(0);
+    std::atomic<int> plane_gate_count(0);
+    std::atomic<int> residual_gate_count(0);
 
     /** closest surface search and residual computation **/
     #ifdef MP_EN
@@ -879,6 +995,12 @@ void h_share_model(state_ikfom &s, esekfom::dyn_share_datastruct<double> &ekfom_
         {
             /** Find the closest surfaces in the map **/
             ikdtree.Nearest_Search(point_world, NUM_MATCH_POINTS, points_near, pointSearchSqDis);
+            if (points_near.size() >= NUM_MATCH_POINTS)
+            {
+                full_neighbor_count.fetch_add(1, std::memory_order_relaxed);
+                if (pointSearchSqDis[NUM_MATCH_POINTS - 1] <= 5)
+                    distance_gate_count.fetch_add(1, std::memory_order_relaxed);
+            }
             point_selected_surf[i] = points_near.size() < NUM_MATCH_POINTS ? false : pointSearchSqDis[NUM_MATCH_POINTS - 1] > 5 ? false : true;
         }
 
@@ -888,11 +1010,13 @@ void h_share_model(state_ikfom &s, esekfom::dyn_share_datastruct<double> &ekfom_
         point_selected_surf[i] = false;
         if (esti_plane(pabcd, points_near, 0.1f))
         {
+            plane_gate_count.fetch_add(1, std::memory_order_relaxed);
             float pd2 = pabcd(0) * point_world.x + pabcd(1) * point_world.y + pabcd(2) * point_world.z + pabcd(3);
             float s = 1 - 0.9 * fabs(pd2) / sqrt(p_body.norm());
 
             if (s > 0.9)
             {
+                residual_gate_count.fetch_add(1, std::memory_order_relaxed);
                 point_selected_surf[i] = true;
                 normvec->points[i].x = pabcd(0);
                 normvec->points[i].y = pabcd(1);
@@ -914,6 +1038,26 @@ void h_share_model(state_ikfom &s, esekfom::dyn_share_datastruct<double> &ekfom_
             total_residual += res_last[i];
             effct_feat_num ++;
         }
+    }
+
+    const auto diagnostic_now = std::chrono::steady_clock::now();
+    static auto last_diagnostic = diagnostic_now - std::chrono::seconds(2);
+    if (diagnostic_now - last_diagnostic >= std::chrono::seconds(1))
+    {
+        const double mean_residual = effct_feat_num > 0 ?
+            total_residual / static_cast<double>(effct_feat_num) : -1.0;
+        std::cerr << "FAST_LIO_MATCH_HEALTH"
+                  << " effective=" << effct_feat_num
+                  << " converge=" << (ekfom_data.converge ? 1 : 0)
+                  << " scan_points=" << feats_down_size
+                  << " map_points=" << ikdtree.validnum()
+                  << " full_neighbors=" << full_neighbor_count.load()
+                  << " distance_gate=" << distance_gate_count.load()
+                  << " plane_gate=" << plane_gate_count.load()
+                  << " residual_gate=" << residual_gate_count.load()
+                  << " mean_residual_m=" << mean_residual
+                  << std::endl;
+        last_diagnostic = diagnostic_now;
     }
 
     if (effct_feat_num < 1)
@@ -1007,6 +1151,14 @@ public:
         this->declare_parameter<int>("pcd_save.interval", -1);
         this->declare_parameter<vector<double>>("mapping.extrinsic_T", vector<double>());
         this->declare_parameter<vector<double>>("mapping.extrinsic_R", vector<double>());
+        this->declare_parameter<bool>("output.require_base_frame_calibration", true);
+        this->declare_parameter<vector<double>>(
+            "output.base_to_imu_translation", vector<double>());
+        this->declare_parameter<vector<double>>(
+            "output.base_to_imu_rotation_xyzw", vector<double>());
+        this->declare_parameter<string>("output.mount_calibration_sha256", "");
+        this->declare_parameter<string>("output.internal_calibration_sha256", "");
+        this->declare_parameter<string>("output.frame_mode", "base_navigation");
 
         this->get_parameter_or<bool>("publish.path_en", path_en, true);
         this->get_parameter_or<bool>("publish.effect_map_en", effect_pub_en, false);
@@ -1049,6 +1201,112 @@ public:
         this->get_parameter_or<int>("pcd_save.interval", pcd_save_interval, -1);
         this->get_parameter_or<vector<double>>("mapping.extrinsic_T", extrinT, vector<double>());
         this->get_parameter_or<vector<double>>("mapping.extrinsic_R", extrinR, vector<double>());
+
+        bool require_base_frame_calibration = true;
+        vector<double> base_to_imu_translation;
+        vector<double> base_to_imu_rotation_xyzw;
+        string mount_calibration_sha256;
+        string internal_calibration_sha256;
+        string output_frame_mode;
+        this->get_parameter_or<bool>(
+            "output.require_base_frame_calibration",
+            require_base_frame_calibration,
+            true);
+        this->get_parameter_or<vector<double>>(
+            "output.base_to_imu_translation",
+            base_to_imu_translation,
+            vector<double>());
+        this->get_parameter_or<vector<double>>(
+            "output.base_to_imu_rotation_xyzw",
+            base_to_imu_rotation_xyzw,
+            vector<double>());
+        this->get_parameter_or<string>(
+            "output.mount_calibration_sha256", mount_calibration_sha256, "");
+        this->get_parameter_or<string>(
+            "output.internal_calibration_sha256", internal_calibration_sha256, "");
+        this->get_parameter_or<string>(
+            "output.frame_mode", output_frame_mode, "base_navigation");
+        if (output_frame_mode != "base_navigation" &&
+            output_frame_mode != "lidar_calibration")
+        {
+            throw std::runtime_error(
+                "output.frame_mode must be base_navigation or lidar_calibration");
+        }
+        lidar_calibration_output_ = output_frame_mode == "lidar_calibration";
+        if (lidar_calibration_output_)
+        {
+            const double minimum_local_map_side =
+                2.0 * static_cast<double>(MOV_THRESHOLD) *
+                static_cast<double>(DET_RANGE);
+            if (!std::isfinite(cube_len) || !std::isfinite(DET_RANGE) ||
+                DET_RANGE <= 0.0f || cube_len <= minimum_local_map_side)
+            {
+                throw std::runtime_error(
+                    "lidar_calibration local-map geometry is invalid: "
+                    "cube_side_length must be greater than "
+                    "2 * MOV_THRESHOLD * mapping.det_range");
+            }
+            if (require_base_frame_calibration ||
+                !base_to_imu_translation.empty() ||
+                !base_to_imu_rotation_xyzw.empty() ||
+                !mount_calibration_sha256.empty() ||
+                !internal_calibration_sha256.empty())
+            {
+                throw std::runtime_error(
+                    "lidar_calibration mode requires an explicit uncalibrated "
+                    "output and forbids base-frame calibration values");
+            }
+            path_en = false;
+            scan_pub_en = false;
+            scan_body_pub_en = false;
+            effect_pub_en = false;
+            map_pub_en = false;
+            pcd_save_en = false;
+            RCLCPP_WARN(
+                this->get_logger(),
+                "MOUNT_CALIBRATION_MODE active: publishing only "
+                "/calibration/lidar_odometry; no base_link, TF, path, "
+                "navigation cloud, or map output is permitted");
+        }
+        else
+        {
+            if (!require_base_frame_calibration ||
+                base_to_imu_translation.size() != 3 ||
+                base_to_imu_rotation_xyzw.size() != 4 ||
+                mount_calibration_sha256.size() != 64 ||
+                internal_calibration_sha256.size() != 64)
+            {
+                throw std::runtime_error(
+                    "validated base/IMU coordinate calibration is required");
+            }
+            for (double value : base_to_imu_translation)
+            {
+                if (!std::isfinite(value))
+                    throw std::runtime_error("base/IMU translation is not finite");
+            }
+            for (double value : base_to_imu_rotation_xyzw)
+            {
+                if (!std::isfinite(value))
+                    throw std::runtime_error("base/IMU rotation is not finite");
+            }
+            const Eigen::Quaterniond base_q_imu(
+                base_to_imu_rotation_xyzw[3],
+                base_to_imu_rotation_xyzw[0],
+                base_to_imu_rotation_xyzw[1],
+                base_to_imu_rotation_xyzw[2]);
+            if (std::abs(base_q_imu.norm() - 1.0) > 1.0e-3)
+                throw std::runtime_error("base/IMU quaternion must be normalized");
+            const M3D base_R_imu = base_q_imu.normalized().toRotationMatrix();
+            const V3D base_T_imu(
+                base_to_imu_translation[0],
+                base_to_imu_translation[1],
+                base_to_imu_translation[2]);
+            IMU_R_wrt_BASE = base_R_imu.transpose();
+            IMU_T_wrt_BASE = -(IMU_R_wrt_BASE * base_T_imu);
+            RCLCPP_INFO(
+                this->get_logger(),
+                "Validated T_base_imu active; /Odometry publishes odom -> base_link");
+        }
 
         RCLCPP_INFO(this->get_logger(), "p_pre->lidar_type %d", p_pre->lidar_type);
 
@@ -1115,13 +1373,23 @@ public:
             this->get_logger(),
             "Input QoS configured: lidar_depth=%d/best_effort imu_depth=%d/reliable",
             lidar_qos_depth, imu_qos_depth);
-        pubLaserCloudFull_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/cloud_registered", 20);
-        pubLaserCloudFull_body_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/cloud_registered_body", 20);
-        pubLaserCloudEffect_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/cloud_effected", 20);
-        pubLaserCloudMap_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/Laser_map", 20);
-        pubOdomAftMapped_ = this->create_publisher<nav_msgs::msg::Odometry>("/Odometry", 20);
-        pubPath_ = this->create_publisher<nav_msgs::msg::Path>("/path", 20);
-        tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
+        if (lidar_calibration_output_)
+        {
+            pubCalibrationLidarOdom_ =
+                this->create_publisher<nav_msgs::msg::Odometry>(
+                    "/calibration/lidar_odometry", 20);
+        }
+        else
+        {
+            pubLaserCloudFull_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/cloud_registered", 20);
+            pubLaserCloudFull_body_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/cloud_registered_body", 20);
+            pubLaserCloudFull_lidar_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/navigation/cloud_lidar", 20);
+            pubLaserCloudEffect_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/cloud_effected", 20);
+            pubLaserCloudMap_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/Laser_map", 20);
+            pubOdomAftMapped_ = this->create_publisher<nav_msgs::msg::Odometry>("/Odometry", 20);
+            pubPath_ = this->create_publisher<nav_msgs::msg::Path>("/path", 20);
+            tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
+        }
 
         //------------------------------------------------------------------------------------------------------
         auto period_ms = std::chrono::milliseconds(static_cast<int64_t>(1000.0 / 100.0));
@@ -1139,7 +1407,8 @@ public:
     {
         fout_out.close();
         fout_pre.close();
-        fclose(fp);
+        if (fp != nullptr)
+            fclose(fp);
     }
 
 private:
@@ -1269,15 +1538,13 @@ private:
             consecutive_no_effective_scans = 0;
             euler_cur = SO3ToEuler(state_point.rot);
             pos_lid = state_point.pos + state_point.rot * state_point.offset_T_L_I;
-            geoQuat.x = state_point.rot.coeffs()[0];
-            geoQuat.y = state_point.rot.coeffs()[1];
-            geoQuat.z = state_point.rot.coeffs()[2];
-            geoQuat.w = state_point.rot.coeffs()[3];
-
             double t_update_end = omp_get_wtime();
 
-            /******* Publish odometry *******/
-            publish_odometry(pubOdomAftMapped_, tf_broadcaster_);
+            /******* Publish truthfully framed odometry *******/
+            if (lidar_calibration_output_)
+                publish_calibration_lidar_odometry(pubCalibrationLidarOdom_);
+            else
+                publish_odometry(pubOdomAftMapped_, tf_broadcaster_);
 
             /*** add the feature points to map kdtree ***/
             t3 = omp_get_wtime();
@@ -1286,8 +1553,13 @@ private:
             
             /******* Publish points *******/
             if (path_en)                         publish_path(pubPath_);
-            if (scan_pub_en)      publish_frame_world(pubLaserCloudFull_);
-            if (scan_pub_en && scan_body_pub_en) publish_frame_body(pubLaserCloudFull_body_);
+            if (scan_pub_en)
+            {
+                publish_frame_world(pubLaserCloudFull_);
+                publish_frame_lidar(pubLaserCloudFull_lidar_);
+                if (scan_body_pub_en)
+                    publish_frame_body(pubLaserCloudFull_body_);  // legacy only
+            }
             if (effect_pub_en) publish_effect_world(pubLaserCloudEffect_);
             // if (map_pub_en) publish_map(pubLaserCloudMap_);
 
@@ -1347,9 +1619,11 @@ private:
 private:
     rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr pubLaserCloudFull_;
     rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr pubLaserCloudFull_body_;
+    rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr pubLaserCloudFull_lidar_;
     rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr pubLaserCloudEffect_;
     rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr pubLaserCloudMap_;
     rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr pubOdomAftMapped_;
+    rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr pubCalibrationLidarOdom_;
     rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr pubPath_;
     rclcpp::Subscription<sensor_msgs::msg::Imu>::SharedPtr sub_imu_;
     rclcpp::Subscription<sensor_msgs::msg::PointCloud2>::SharedPtr sub_pcl_pc_;
@@ -1361,20 +1635,19 @@ private:
     rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr map_save_srv_;
 
     bool effect_pub_en = false, map_pub_en = false;
+    bool lidar_calibration_output_ = false;
     int effect_feat_num = 0, frame_num = 0;
     double deltaT, deltaR, aver_time_consu = 0, aver_time_icp = 0, aver_time_match = 0, aver_time_incre = 0, aver_time_solve = 0, aver_time_const_H_time = 0;
     bool flg_EKF_converged, EKF_stop_flg = 0;
     double epsi[23] = {0.001};
 
-    FILE *fp;
+    FILE *fp = nullptr;
     ofstream fout_pre, fout_out, fout_dbg;
 };
 
 int main(int argc, char** argv)
 {
     rclcpp::init(argc, argv);
-
-    signal(SIGINT, SigHandle);
 
     rclcpp::spin(std::make_shared<LaserMappingNode>());
 

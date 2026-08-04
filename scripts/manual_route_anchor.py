@@ -97,6 +97,8 @@ def sessions_equal(expected, actual):
         and int(expected.get("pid", -1)) == int(actual.get("pid", -2))
         and int(expected.get("start_ticks", -1))
         == int(actual.get("start_ticks", -2))
+        and str(expected.get("executable", ""))
+        == str(actual.get("executable", ""))
     )
 
 
