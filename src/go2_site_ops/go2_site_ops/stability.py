@@ -97,6 +97,7 @@ class StabilityEvidenceMap:
         self.voxels: Dict[VoxelKey, VoxelEvidence] = {}
         self.session_ids: Set[str] = set()
         self.algorithm_contract: Optional[Dict[str, Any]] = None
+        self.algorithm_artifacts: Optional[Dict[str, Any]] = None
         self.observation_schema = "go2.stability_observations.v1"
 
     def add_session(
@@ -236,6 +237,25 @@ class StabilityEvidenceMap:
             raise ValueError("dynamic map evidence needs at least two acquisitions")
         evidence = cls(policy)
         evidence.algorithm_contract = dict(engine)
+        artifacts = payload.get("artifacts")
+        if not isinstance(artifacts, dict):
+            raise ValueError("dynamic map evidence has no algorithm artifacts")
+        for name, expected_path in (
+            ("cleanMap", "clean_map.pcd"),
+            ("dynamicMap", "dynamic_map.pcd"),
+        ):
+            record = artifacts.get(name)
+            if (
+                not isinstance(record, dict)
+                or record.get("path") != expected_path
+                or record.get("frame") != "map"
+                or not isinstance(record.get("pointCount"), int)
+                or int(record["pointCount"]) < 0
+                or not isinstance(record.get("sha256"), str)
+                or len(record["sha256"]) != 64
+            ):
+                raise ValueError("dynamic map algorithm artifact is invalid: %s" % name)
+        evidence.algorithm_artifacts = dict(artifacts)
         evidence.observation_schema = "go2.dynamic_map_observations.v2"
         for record in sessions:
             if not isinstance(record, dict):
@@ -354,6 +374,7 @@ class StabilityEvidenceMap:
                             else "legacy_octomap_persistence_diagnostic_only"
                         ),
                         "algorithmContract": self.algorithm_contract,
+                        "algorithmArtifacts": self.algorithm_artifacts,
                         "acquisitionComparison": comparison,
                     },
                     priority=priority,
@@ -444,6 +465,7 @@ class StabilityEvidenceMap:
         }
         if self.algorithm_contract is not None:
             payload["algorithmContract"] = self.algorithm_contract
+            payload["algorithmArtifacts"] = self.algorithm_artifacts
             payload["productionDecisionBasis"] = "approved_dynamic_map_engine"
         else:
             payload["productionDecisionBasis"] = "diagnostic_only"
