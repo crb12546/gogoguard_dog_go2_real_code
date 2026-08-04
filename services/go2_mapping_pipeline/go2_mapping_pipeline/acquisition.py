@@ -15,6 +15,7 @@ import os
 import re
 import signal
 import subprocess
+import tarfile
 import tempfile
 import time
 from pathlib import Path
@@ -589,12 +590,127 @@ class MappingAcquisitionWorker:
                 stream.write(json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n")
                 stream.flush()
                 os.fsync(stream.fileno())
+            if action not in {
+                "recording_continues",
+                "robot_capture_stop_waiting",
+                "capture_transfer_waiting",
+                "mapping_mode_exit_waiting",
+            }:
+                try:
+                    self._write_diagnostic_bundle(job)
+                except Exception as exc:
+                    with event_path.open("a", encoding="utf-8") as stream:
+                        stream.write(
+                            json.dumps(
+                                {
+                                    "schema": "go2.mapping_acquisition_event.v1",
+                                    "occurredAt": time.time(),
+                                    "monotonicTime": time.monotonic(),
+                                    "sessionId": session_id,
+                                    "action": "diagnostic_bundle_failed",
+                                    "state": job.get("state"),
+                                    "error": str(exc),
+                                },
+                                ensure_ascii=False,
+                                sort_keys=True,
+                            )
+                            + "\n"
+                        )
+                        stream.flush()
+                        os.fsync(stream.fileno())
         return {
             "schema": "go2.mapping_acquisition_run.v1",
             "sessionId": job.get("sessionId"),
             "action": action,
             "job": job,
         }
+
+    def _write_diagnostic_bundle(self, job: Mapping[str, Any]) -> None:
+        session_id = _identifier(job.get("sessionId"), "diagnostic session id")
+        intake_session = self.intake_root / session_id
+        candidates: Dict[str, Path] = {}
+
+        def add_tree(label: str, root: Path, *, diagnostic_only: bool = False) -> None:
+            root = Path(root)
+            if root.is_symlink() or not root.is_dir():
+                return
+            for path in sorted(root.rglob("*")):
+                if path.is_symlink():
+                    continue
+                if not path.is_file():
+                    continue
+                relative = path.relative_to(root)
+                if path.name.startswith("diagnostic_bundle"):
+                    continue
+                if diagnostic_only:
+                    allowed = (
+                        "diagnostics" in relative.parts
+                        or path.suffix.lower() in {".json", ".jsonl", ".log", ".txt", ".yaml"}
+                    )
+                else:
+                    allowed = path.suffix.lower() in {
+                        ".json",
+                        ".jsonl",
+                        ".log",
+                        ".txt",
+                        ".yaml",
+                    }
+                if allowed:
+                    candidates["%s/%s" % (label, relative.as_posix())] = path
+
+        add_tree("intake", intake_session)
+        bag_path = Path(str(job.get("bagPath", "")))
+        if bag_path.is_dir():
+            add_tree("robot_capture", bag_path, diagnostic_only=True)
+        pipeline_root = getattr(self.pipeline, "root", None)
+        mapping_session_id = str(job.get("mappingSessionId", "")).strip()
+        review_build_id = str(job.get("reviewBuildId", "")).strip()
+        if pipeline_root is not None and mapping_session_id:
+            add_tree(
+                "glim_session",
+                Path(pipeline_root) / "sessions" / mapping_session_id,
+            )
+        if pipeline_root is not None and review_build_id:
+            add_tree(
+                "map_build",
+                Path(pipeline_root) / "builds" / review_build_id,
+            )
+        records = [
+            {
+                "archivePath": name,
+                "sourcePath": str(path),
+                "size": path.stat().st_size,
+                "sha256": _sha256_file(path),
+            }
+            for name, path in sorted(candidates.items())
+        ]
+        manifest = {
+            "schema": "go2.field_diagnostic_bundle.v1",
+            "sessionId": session_id,
+            "createdAt": time.time(),
+            "state": job.get("state"),
+            "mappingSessionId": job.get("mappingSessionId"),
+            "reviewBuildId": job.get("reviewBuildId"),
+            "reviewVersionId": job.get("reviewVersionId"),
+            "failure": job.get("failure"),
+            "files": records,
+        }
+        manifest["fileSetHash"] = _sha256({"files": records})
+        manifest_path = intake_session / "diagnostic_bundle_manifest.json"
+        _atomic_json(manifest_path, manifest)
+        archive_path = intake_session / "diagnostic_bundle.tar.gz"
+        temporary_path = intake_session / ".diagnostic_bundle.tar.gz.tmp"
+        if temporary_path.exists():
+            temporary_path.unlink()
+        with tarfile.open(temporary_path, "w:gz") as archive:
+            archive.add(
+                str(manifest_path),
+                arcname="diagnostic_bundle_manifest.json",
+                recursive=False,
+            )
+            for name, path in sorted(candidates.items()):
+                archive.add(str(path), arcname=name, recursive=False)
+        os.replace(str(temporary_path), str(archive_path))
 
     @staticmethod
     def _preparation_request(snapshot: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
@@ -814,6 +930,16 @@ class MappingAcquisitionWorker:
         running = self.recorder.running(process)
         if delivery_state in ACTIVE_DELIVERY_STATES:
             if not running:
+                if process.get("backend") == "robot_authoritative_rsync_v1":
+                    job["state"] = "remote_stop_pending"
+                    job["remoteStop"] = {
+                        "attempts": 0,
+                        "nextAttemptAt": 0.0,
+                        "lastError": "robot recorder reached a terminal state early",
+                    }
+                    job["remoteStopRequestedAt"] = time.time()
+                    _atomic_json(job_path, job)
+                    return job, "robot_recorder_terminal_detected"
                 raise AcquisitionError("rosbag recorder exited before capture was sealed")
             _atomic_json(job_path, job)
             return job, "recording_continues"

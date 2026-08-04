@@ -12,8 +12,8 @@
 6. 多次采集产生 GLIM offline viewer 合并工单，只有工程审查后的新 dump 才能继续；
 7. 用 GLIM 官方 offline viewer 导出规范 PLY；PDAL 以明确的 1 mm LAS 尺度桥接到锁定版 PotreeConverter，禁止把不受 2.1.1 支持的 PLY 直接传给它；
 8. 用 PDAL `writers.gdal` 从同一 PLY 生成带地图坐标的点数 GeoTIFF，再用 GDAL 生成现场总览 PNG；
-9. 基于多次可观测性证据生成稳定/临时/证据不足体素，只把有足够证据的连通区域变成现场事实问题；
-10. 按 acquisition pass 用同一条 GLIM 轨迹输出 `map` 坐标系二进制 PLY，经 PDAL/Potree 生成同视角“出现/完整缺席”证据；
+9. 用同一条 GLIM 轨迹导出每帧 `map` 坐标点云和雷达位姿，交给锁定的 DUFOMap 1.1.1 区分静态、动态和证据不足几何；
+10. OctoMap 光线遍历只记录每次 acquisition pass 是“有占用/完整看清且为空/遮挡未知”，不再用自定持久度阈值决定地图去留；
 11. 封装为 `MapVersionStore` 不可变审阅版本，证据、任务、主 Potree 点云、逐次对照点云和二维总览属于同一版；
 12. 将历史 bag 自动分为建图输入、定位回归、控制回归和外部精度证据，禁止用内部里程计自证精度；
 13. 把审阅审计、路线、定位地图、运行配置、标定包和验证证据冻结为精简的不可变真机 release；大型 GLIM/Potree/总览素材保留在其父审阅版本，不重复复制到 Orin；
@@ -131,9 +131,11 @@ python3 -m go2_mapping_pipeline promote-mount-calibration \
 
 `convert-legacy-livox` 使用锁定的 `rosbags==0.11.3`，将旧 `/livox/lidar` `CustomMsg` 无损重包为 26 字节 PointXYZRTLT `PointCloud2`，并把 bag 记录时间统一改为传感器事件时间。它会在新 bag 内写入源数据全量 SHA-256、时间延迟统计、输出哈希和逐点校验结果。转换不会向历史数据伪造 `/mapping/acquisition_pass`，因此只能用于 GLIM 研究和建图流水线回归，不能用于多遍稳定性审查、直接定位回归或生产地图发布。
 
-生产环境不由浏览器直接启动 SSH、ROS 或 GLIM。`run-acquisition-worker` 在建图电脑上读取 Site Console 的持久化会话；先经固定 SSH 主机密钥调用狗端唯一的 `control_mapping_mode.sh enter`，确认日常定位/导航运行时已停止、专用 PointCloud2/IMU/pass/Odometry 话题类型精确，并且每个话题都实际观测到两个新消息，再持有 rosbag 子进程，将覆盖证据与 bag 哈希绑定后运行 GLIM。暂停不切断 bag；录制程序提前退出、会话归属不符或数据封存期间改变都会停在持久化的 `failed` 状态，不会在界面上伪装成仍在处理。
+生产环境不由浏览器直接启动 SSH、ROS 或 GLIM。`run-acquisition-worker` 在建图电脑上读取 Site Console 的持久化会话；先经固定 SSH 主机密钥调用狗端唯一的 `control_mapping_mode.sh enter`，确认日常定位/导航运行时已停止、专用 PointCloud2/IMU/pass/Odometry 话题类型精确，并且每个话题都实际观测到两个新消息。录制随后由狗端 `go2-mapping-recorder@<session>.service` 在 NVMe 上执行，不依赖 SSH 会话存活；暂停只改界面状态，不切断 bag。建图电脑对狗端状态的连接失败只记录为网络事件，不会误判录制已停。
 
-收尾先封存 bag，再调用 `control_mapping_mode.sh exit` 恢复日常 FAST-LIO 和 active-map runtime；恢复失败保留在无运动输出的建图模式并持久化退避重试。预检 15 分钟没有进入录制也会自动恢复。建图主机检查自己的 `/data/go2/captures` 可用空间，狗端采集适配器不能拿背板磁盘冒充 rosbag 存储。部署入口是 `deploy/mapping_host/go2-mapping-acquisition-worker.service`；服务账户与 rollout worker 共用只读 SSH home 和固定 `known_hosts`，不保存密码、不关闭主机校验。
+收尾按 `remote_stop_pending -> transfer_pending -> sealing -> mapping_mode_exit_pending` 的持久化状态推进。狗端先停止 rosbag，从 SQLite 消息表计算逐话题计数、频率、最大间隔和 P95 间隔，再给全部文件做 SHA-256 并生成 `remote_seal.json`。建图电脑用带 `--partial` 和 checksum 的 rsync 可续传拉取，只有逐文件哈希和文件集全部一致后才封存 `go2.mapping_capture_manifest.v2` 并运行 GLIM。任一步断网或 worker 重启都从当前状态继续；若狗端录制失败，也会优先拉回它能够封存的 JSON/JSONL/日志证据。
+
+每个会话在 `/data/go2/mapping-intake/<session>/` 自动产生 `diagnostic_bundle_manifest.json` 和 `diagnostic_bundle.tar.gz`，汇总狗端的 rosbag 日志、主机/话题快照、2 秒系统指标、逐话题断帧统计、传输事件、采集 worker 状态、GLIM 和地图工厂日志。封存成功后才调用 `control_mapping_mode.sh exit` 恢复日常 FAST-LIO 和 active-map runtime；恢复失败保留在无运动输出的建图模式并持久化退避重试。预检 15 分钟没有进入录制也会自动恢复。部署入口是 `deploy/mapping_host/go2-mapping-acquisition-worker.service`；服务账户与 rollout worker 共用只读 SSH home 和固定 `known_hosts`，不保存密码、不关闭主机校验。
 
 新场地第一遍现场走出的参考线会作为 `go2.reference_route_trace.v1` 封入 capture manifest，其每个点都有与原始点云同时域的时间戳。GLIM 完成后，流水线在同一时刻插值 `traj_lidar.txt` 的优化位姿，并通过已验证的 `T_base_lidar` 恢复狗身中心，生成 `map` 坐标的 `go2.map_reference_route.v1`。该制品绑定 capture manifest、原路线 trace、GLIM 轨迹和安装标定四份 SHA-256；时间对不上、标定未验证或任一输入被替换都会停止出图。
 
@@ -145,11 +147,11 @@ acquisition pass、bag 文件集、机器人/雷达身份、坐标契约、
 不带正式清单的 bag 自动归类为 `engineering_unsealed`：它可用于本地
 GLIM 调试，但不能进入地图版本库。
 
-后续状态通过 `run-session`、`create-build`、`accept-merged-dump`、`produce-review-artifacts`、`generate-review-tasks`和 `publish-review-version` 显式推进。`generate-review-tasks` 的输入由注册点云光线/体素提取器生成；只有“其他采集对该体素确实可观测”时，未击中才算缺席证据。每个命令都拒绝跳过前置状态。
+后续状态通过 `run-session`、`create-build`、`accept-merged-dump`、`produce-review-artifacts`、`generate-review-tasks`和 `publish-review-version` 显式推进。`extract-stability-observations` 先生成注册帧和可观测性证据，再运行 DUFOMap；`generate-review-tasks` 只接受带有精确版本、参数、许可证和合同哈希的 `go2.dynamic_map_observations.v2`。旧 `go2.stability_observations.v1` 只作诊断，无法生成可发布审阅版。只有“其他采集对该连通区确实完整可观测”时，未击中才能成为给现场人的缺席证据。
 
 ## 从审阅版到真机版
 
-`prepare-release` 冻结审阅审计和路线；`build-localization-map` 用固定版 Open3D 0.19.0 从稳定体素和人工确认的固定设施生成定位 PCD；`run-validation` 独立计算定位、路线和安全指标，不能接收调用方传入的 `passed=true`；`publish-release` 只封存全部证据通过的精简真机版本。release 通过父版本 ID 和父 manifest 哈希绑定完整审阅素材，但不会把 Potree、GLIM dump 和总览复制到狗上。
+`prepare-release` 冻结审阅审计和路线；`build-localization-map` 只接受与 GLIM + DUFOMap 合同绑定的静态体素和人工复核区域，用固定版 Open3D 0.19.0 生成定位 PCD；`run-validation` 独立计算定位、路线和安全指标，不能接收调用方传入的 `passed=true`；`publish-release` 只封存全部证据通过的精简真机版本。从旧阈值产物伪造算法名称、替换参数或替换审阅任务，都会因哈希不匹配而停止。
 
 生产环境由 `run-release-worker` 自动推进这些状态。验证工具先把带逐 bag 哈希的 `go2.validation_suite_plan.v2`、bag 和三份 trace 放进同一个只读数据集目录，再用 `submit-validation-run` 排队；worker 会在实际执行前重新计算每个 bag、候选地图、路线、运行配置和三份 trace 的哈希，并确认 trace manifest 绑定的是同一份计划。四道门的 JSON 会由 release worker 从封存 trace 再算一遍并逐字段比较，不能通过手写 `passed=true` 绕过。中途异常的任务不会猜测重试，而是要求新建 run id。release worker 最多推进到 `published`，永远不自动下发。
 

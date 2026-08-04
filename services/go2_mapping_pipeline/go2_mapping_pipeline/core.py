@@ -366,6 +366,53 @@ def _comparison_cloud_sources(
     return sorted(parsed, key=lambda item: item["acquisitionId"])
 
 
+def _dynamic_map_artifacts(
+    observations: Mapping[str, Any],
+    observations_path: Path,
+) -> Dict[str, Dict[str, Any]]:
+    records = observations.get("artifacts")
+    if not isinstance(records, Mapping) or set(records) != {"cleanMap", "dynamicMap"}:
+        raise PipelineError("dynamic map observations have no exact artifact set")
+    root = observations_path.parent / "dynamic_map"
+    if root.is_symlink() or not root.is_dir():
+        raise PipelineError("dynamic map artifact directory is unavailable")
+    parsed: Dict[str, Dict[str, Any]] = {}
+    for name, expected_path in (
+        ("cleanMap", "clean_map.pcd"),
+        ("dynamicMap", "dynamic_map.pcd"),
+    ):
+        record = records.get(name)
+        if not isinstance(record, Mapping):
+            raise PipelineError("dynamic map artifact record is missing")
+        try:
+            point_count = int(record.get("pointCount"))
+        except (TypeError, ValueError):
+            raise PipelineError("dynamic map artifact point count is invalid")
+        if (
+            record.get("path") != expected_path
+            or record.get("frame") != "map"
+            or point_count < 0
+            or not SHA256.fullmatch(str(record.get("sha256", "")))
+        ):
+            raise PipelineError("dynamic map artifact contract is invalid: %s" % name)
+        path = (root / expected_path).resolve()
+        try:
+            path.relative_to(root.resolve())
+        except ValueError:
+            raise PipelineError("dynamic map artifact escapes its root")
+        if path.is_symlink() or not path.is_file():
+            raise PipelineError("dynamic map artifact is unavailable: %s" % name)
+        digest = _sha256_file(path)
+        if digest != record["sha256"]:
+            raise PipelineError("dynamic map artifact hash mismatch: %s" % name)
+        parsed[name] = {
+            "path": path,
+            "pointCount": point_count,
+            "sha256": digest,
+        }
+    return parsed
+
+
 @dataclass(frozen=True)
 class SensorInternalCalibration:
     """MID360 internal IMU -> LiDAR transform used by GLIM.
@@ -2084,15 +2131,26 @@ class MappingPipeline:
         except (TypeError, ValueError) as exc:
             raise PipelineError("unsafe native stability observations: %s" % exc)
         comparisons = _comparison_cloud_sources(payload, observations_path)
+        dynamic_maps = _dynamic_map_artifacts(payload, observations_path)
         build["state"] = "stability_observations_ready"
         build.setdefault("artifacts", {})["stabilityObservations"] = str(
             observations_path
+        )
+        build["artifacts"]["dynamicMapAnalysis"] = str(
+            observations_path.parent / "dynamic_map"
         )
         build["stabilityObservation"] = {
             "sha256": _sha256_file(observations_path),
             "engine": dict(evidence.algorithm_contract or {}),
             "sessionIds": sorted(evidence.session_ids),
             "voxelSummary": evidence.summary(),
+            "dynamicMapArtifacts": {
+                name: {
+                    "pointCount": record["pointCount"],
+                    "sha256": record["sha256"],
+                }
+                for name, record in dynamic_maps.items()
+            },
             "comparisonClouds": [
                 {
                     "acquisitionId": item["acquisitionId"],
@@ -2156,6 +2214,10 @@ class MappingPipeline:
                 "stability_evidence": Path(artifacts["stabilityEvidence"]),
                 "review_tasks": Path(artifacts["reviewTasks"]),
             }
+            if artifacts.get("dynamicMapAnalysis"):
+                version_artifacts["dynamic_map_analysis"] = Path(
+                    artifacts["dynamicMapAnalysis"]
+                )
             if artifacts.get("referenceRoute"):
                 version_artifacts["reference_route"] = Path(artifacts["referenceRoute"])
             if artifacts.get("captureManifests"):
