@@ -299,12 +299,11 @@ class SshRobotRecorderBackend:
             record["stopReceipt"] = receipt
             record["lastRemoteContactAt"] = time.time()
         state = receipt.get("state", {})
-        if state.get("state") != "sealed" or state.get("productionCaptureHealthy") is not True:
-            raise RemoteRecorderError(
-                "robot capture failed diagnostics: %s"
-                % state.get("failureCodes", [])
-            )
-        return int(state.get("recorderReturnCode", 0))
+        if state.get("state") not in {"sealed", "failed"}:
+            raise RemoteRecorderError("robot capture did not reach a terminal state")
+        # Transfer failed evidence too; production eligibility is checked only
+        # after every diagnostic byte is local and hash-verified.
+        return 0
 
     def fetch(self, record: Mapping[str, Any], destination: Path) -> Dict[str, Any]:
         session_id = _session(record["sessionId"])
@@ -356,6 +355,46 @@ class SshRobotRecorderBackend:
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise RemoteRecorderError("capture rsync unavailable: %s" % exc)
         if completed.returncode != 0:
+            stop_state = record.get("stopReceipt", {}).get("state", {}).get("state")
+            if stop_state == "failed":
+                failure_destination = destination / "diagnostics" / "remote_failure"
+                failure_destination.mkdir(parents=True, exist_ok=True)
+                failure_source = "%s:%s/%s/" % (
+                    self._target(),
+                    self.remote_capture_root,
+                    session_id,
+                )
+                failure_command = [
+                    "rsync",
+                    "-a",
+                    "--partial",
+                    "--include=*.json",
+                    "--include=*.jsonl",
+                    "--include=*.log",
+                    "--exclude=*",
+                    "-e",
+                    transport,
+                    failure_source,
+                    str(failure_destination) + "/",
+                ]
+                fallback = self._run(
+                    failure_command,
+                    check=False,
+                    text=True,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    timeout=300.0,
+                )
+                if fallback.returncode == 0 and any(failure_destination.rglob("*")):
+                    return {
+                        "schema": "go2.capture_transfer_receipt.v1",
+                        "sessionId": session_id,
+                        "productionCaptureHealthy": False,
+                        "remoteState": "failed",
+                        "failureEvidenceOnly": True,
+                        "startedAt": started,
+                        "completedAt": time.time(),
+                    }
             raise RemoteRecorderError(
                 "capture rsync failed: %s"
                 % (completed.stderr or completed.stdout or "")[-4000:]
@@ -390,10 +429,9 @@ class SshRobotRecorderBackend:
             not isinstance(seal, dict)
             or seal.get("schema") != SEAL_SCHEMA
             or seal.get("sessionId") != session_id
-            or seal.get("state") != "sealed"
-            or seal.get("productionCaptureHealthy") is not True
+            or seal.get("state") not in {"sealed", "failed"}
         ):
-            raise RemoteRecorderError("transferred capture seal is not production healthy")
+            raise RemoteRecorderError("transferred capture seal is not terminal")
         supplied_seal_hash = str(seal.get("sealSha256", ""))
         unsigned = dict(seal)
         unsigned.pop("sealSha256", None)
@@ -433,6 +471,8 @@ class SshRobotRecorderBackend:
             "sealSha256": supplied_seal_hash,
             "fileSetHash": expected_set_hash,
             "fileCount": len(records) + 1,
+            "productionCaptureHealthy": seal.get("productionCaptureHealthy") is True,
+            "remoteState": seal.get("state"),
             "bytes": sum(int(record["size"]) for record in records)
             + seal_path.stat().st_size,
         }

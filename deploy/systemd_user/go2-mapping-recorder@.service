@@ -1,6 +1,6 @@
 [Unit]
 Description=GO2 persistent robot-side mapping recorder for %i
-Requires=go2-mapping-capture.service
+BindsTo=go2-mapping-capture.service
 After=go2-mapping-capture.service
 Conflicts=go2-fastlio-base.service go2-active-map-runtime.service
 

@@ -65,6 +65,17 @@ tools/build_humble_workspace.sh /opt/go2/src/unitree_ros2 /opt/go2/deps
 `go2-mapping-capture.service`；它不随开机启动，只能由建图电脑在现场人员请求准备采集后启动。
 该服务与日常 FAST-LIO 和 active-map runtime 互斥，并且不包含任何速度/姿态输出节点。
 
+正式采集由 `go2-mapping-recorder@<session>.service` 在狗端 NVMe 执行，默认根目录为 `/data/go2/mapping-captures`。它依赖建图数据源服务，却不依赖发起它的 SSH 会话；网线、Wi-Fi 或建图电脑中断时仍持续录制。环境文件必须保留以下存储合同：
+
+```bash
+GO2_MAPPING_CAPTURE_ROOT=/data/go2/mapping-captures
+GO2_MAPPING_MINIMUM_FREE_BYTES=5368709120
+GO2_MAPPING_MAX_BAGFILE_BYTES=4294967296
+GO2_MAPPING_METRIC_PERIOD_S=2
+```
+
+每个 session 同时保留 bag、`rosbag.log`、`events.jsonl`、`system_metrics.jsonl`、起止主机/话题快照、`capture_integrity.json` 和 `remote_seal.json`。停止后由建图电脑验哈希拉取；在建图电脑确认传输完成前，不要人工删除该 session。`control_mapping_mode.sh exit` 会拒绝在录包还活着时停掉建图数据源。
+
 构建和测试全部通过后，用受控安装器部署用户级服务。默认只安装，不启动：
 
 ```bash

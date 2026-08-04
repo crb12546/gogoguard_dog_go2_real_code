@@ -253,6 +253,66 @@ def _topic_snapshot(ros2: str) -> Dict[str, Any]:
     }
 
 
+def _required_type_gate(ros2: str) -> Dict[str, Any]:
+    """Capture only the mandatory type gate before starting rosbag.
+
+    Verbose discovery and host diagnostics are intentionally captured after
+    rosbag starts: an unavailable optional /tf topic or a slow ros2 doctor
+    must never create a blind interval at the beginning of a field walk.
+    """
+    return {
+        "schema": "go2.robot_capture_topic_type_gate.v1",
+        "capturedAt": time.time(),
+        "topics": {
+            topic: {"type": _run_text([ros2, "topic", "type", topic], 5.0)}
+            for topic in REQUIRED_TYPES
+        },
+    }
+
+
+def _host_snapshot(ros2: str, phase: str) -> Dict[str, Any]:
+    commands = {
+        "timedatectl": [
+            "timedatectl",
+            "show",
+            "--property=NTPSynchronized",
+            "--property=TimeUSec",
+            "--property=Timezone",
+        ],
+        "chronyTracking": ["chronyc", "tracking"],
+        "kernel": ["uname", "-a"],
+        "disk": ["df", "-B1", str(_capture_root())],
+        "networkLinks": ["ip", "-s", "link"],
+        "mappingService": [
+            "systemctl",
+            "--user",
+            "status",
+            "--no-pager",
+            "go2-mapping-capture.service",
+        ],
+        "rosDoctor": [ros2, "doctor", "--report"],
+    }
+    return {
+        "schema": "go2.robot_capture_host_snapshot.v1",
+        "phase": phase,
+        "capturedAt": time.time(),
+        "monotonicTime": time.monotonic(),
+        "identity": {
+            "hostname": socket.gethostname(),
+            "siteId": os.environ.get("GO2_SITE_ID"),
+            "robotId": os.environ.get("GO2_ROBOT_ID"),
+            "sensorId": os.environ.get("GO2_LIDAR_SENSOR_ID"),
+            "rosDistro": os.environ.get("ROS_DISTRO"),
+            "rmwImplementation": os.environ.get("RMW_IMPLEMENTATION"),
+            "rosDomainId": os.environ.get("ROS_DOMAIN_ID"),
+        },
+        "commands": {
+            name: _run_text(command, 30.0 if name == "rosDoctor" else 10.0)
+            for name, command in commands.items()
+        },
+    }
+
+
 def _validate_topic_types(snapshot: Mapping[str, Any]) -> None:
     topics = snapshot.get("topics", {})
     mismatches = {}
@@ -426,9 +486,9 @@ def _run_recorder(session_id: str) -> int:
             % (usage.free, minimum_free)
         )
     ros2 = os.environ.get("GO2_ROS2_EXECUTABLE", "/opt/ros/humble/bin/ros2")
-    start_snapshot = _topic_snapshot(ros2)
-    _atomic_json(root / "topic_snapshot_start.json", start_snapshot)
-    _validate_topic_types(start_snapshot)
+    type_gate = _required_type_gate(ros2)
+    _atomic_json(root / "topic_type_gate.json", type_gate)
+    _validate_topic_types(type_gate)
     command = [
         ros2,
         "bag",
@@ -474,6 +534,11 @@ def _run_recorder(session_id: str) -> int:
         minimumFreeBytes=minimum_free,
     )
     _append_event(events_path, "recorder", "recording", pid=child.pid)
+    # Full diagnostics can take tens of seconds on a busy ROS graph.  Capture
+    # them only after rosbag owns the streams, so the operator can never start
+    # walking through an unrecorded diagnostic delay.
+    _atomic_json(root / "topic_snapshot_start.json", _topic_snapshot(ros2))
+    _atomic_json(root / "host_snapshot_start.json", _host_snapshot(ros2, "start"))
     next_sample = 0.0
     metric_count = 0
     minimum_observed_free = usage.free
@@ -519,6 +584,7 @@ def _run_recorder(session_id: str) -> int:
     _append_event(events_path, "recorder", "process_exited", returnCode=return_code)
     end_snapshot = _topic_snapshot(ros2)
     _atomic_json(root / "topic_snapshot_end.json", end_snapshot)
+    _atomic_json(root / "host_snapshot_end.json", _host_snapshot(ros2, "end"))
     diagnostics = _bag_sqlite_diagnostics(bag_root)
     diagnostics["recorder"] = {
         "command": command,
@@ -560,6 +626,9 @@ def _run_recorder(session_id: str) -> int:
         rosbag_log_path,
         root / "topic_snapshot_start.json",
         root / "topic_snapshot_end.json",
+        root / "topic_type_gate.json",
+        root / "host_snapshot_start.json",
+        root / "host_snapshot_end.json",
         root / "capture_integrity.json",
         root / "state.json",
     ):
@@ -594,6 +663,27 @@ def _unit_active(session_id: str) -> bool:
     ).returncode == 0
 
 
+def _active_recorder_units() -> list[str]:
+    completed = subprocess.run(
+        [
+            "systemctl",
+            "--user",
+            "list-units",
+            "--state=active",
+            "--plain",
+            "--no-legend",
+            "go2-mapping-recorder@*.service",
+        ],
+        check=False,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    if completed.returncode != 0:
+        return []
+    return [line.split()[0] for line in completed.stdout.splitlines() if line.split()]
+
+
 def _control(action: str, session_id: str) -> Dict[str, Any]:
     session_id = _session(session_id)
     unit = _unit(session_id)
@@ -601,6 +691,11 @@ def _control(action: str, session_id: str) -> Dict[str, Any]:
         existing = _read_state(session_id)
         if existing.get("state") in {"sealed", "failed"}:
             raise RecorderError("capture session id already has terminal evidence")
+        active_units = _active_recorder_units()
+        if active_units and unit not in active_units:
+            raise RecorderError(
+                "another robot capture is already active: %s" % active_units
+            )
         if not _unit_active(session_id):
             subprocess.run(["systemctl", "--user", "reset-failed", unit], check=False)
             subprocess.run(["systemctl", "--user", "start", unit], check=True)
@@ -613,7 +708,10 @@ def _control(action: str, session_id: str) -> Dict[str, Any]:
     elif action == "stop":
         if _unit_active(session_id):
             subprocess.run(["systemctl", "--user", "stop", unit], check=True, timeout=900)
-        deadline = time.monotonic() + 900.0
+        # systemctl already waits for rosbag finalization and hashing.  Only
+        # allow a short state-file visibility grace period here, otherwise the
+        # remote caller's timeout could accidentally be doubled.
+        deadline = time.monotonic() + 30.0
         while time.monotonic() < deadline:
             state = _read_state(session_id)
             if state.get("state") in {"sealed", "failed"}:

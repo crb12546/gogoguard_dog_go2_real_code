@@ -179,6 +179,7 @@ class RemoteMappingRecorderTest(unittest.TestCase):
         ).read_text()
         control = (ROOT / "scripts/control_mapping_mode.sh").read_text()
         self.assertIn("KillSignal=SIGINT", unit)
+        self.assertIn("BindsTo=go2-mapping-capture.service", unit)
         self.assertIn("TimeoutStopSec=900", unit)
         self.assertIn("Restart=no", unit)
         self.assertNotIn("[Install]", unit)

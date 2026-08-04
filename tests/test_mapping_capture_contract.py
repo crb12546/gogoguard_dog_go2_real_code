@@ -84,6 +84,23 @@ class MappingCaptureContractTest(unittest.TestCase):
         self.assertIn('console_token_file:="${GO2_SITE_CONSOLE_TOKEN_FILE}"', bringup)
         self.assertNotIn("cmd_vel", bringup)
 
+    def test_production_recording_is_robot_local_persistent_and_forensic(self):
+        recorder = (ROOT / "scripts/robot_mapping_recorder.py").read_text(
+            encoding="utf-8"
+        )
+        worker = (
+            ROOT
+            / "services/go2_mapping_pipeline/go2_mapping_pipeline/remote_recorder.py"
+        ).read_text(encoding="utf-8")
+        self.assertIn("go2.robot_capture_bag_diagnostics.v1", recorder)
+        self.assertIn("system_metrics.jsonl", recorder)
+        self.assertIn("maximumGapS", recorder)
+        self.assertIn("topic_snapshot_start.json", recorder)
+        self.assertIn("host_snapshot_start.json", recorder)
+        self.assertIn("robot_authoritative = True", worker)
+        self.assertIn("--partial-dir=.rsync-partial", worker)
+        self.assertIn("StrictHostKeyChecking=yes", worker)
+
 
 if __name__ == "__main__":
     unittest.main()
