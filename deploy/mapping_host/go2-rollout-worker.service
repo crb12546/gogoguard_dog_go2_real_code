@@ -1,0 +1,24 @@
+[Unit]
+Description=Go2 approved map rollout worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=go2mapping
+Group=go2mapping
+WorkingDirectory=/opt/go2/gogoguard_dog_go2_real_code
+Environment=HOME=/var/lib/go2mapping
+Environment=PYTHONPATH=/opt/go2/gogoguard_dog_go2_real_code/services/go2_mapping_pipeline:/opt/go2/gogoguard_dog_go2_real_code/src/go2_site_ops
+EnvironmentFile=/etc/go2/mapping-worker.env
+ExecStart=/opt/go2/gogoguard_dog_go2_real_code/deploy/mapping_host/run_rollout_worker.sh
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/data/go2
+
+[Install]
+WantedBy=multi-user.target

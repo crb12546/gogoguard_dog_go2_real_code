@@ -1,0 +1,58 @@
+{
+  "schema": "go2.offline_full_suite_validation.v1",
+  "testedAt": "2026-08-02T23:04:19+08:00",
+  "result": "passed",
+  "platform": {
+    "os": "macOS-26.2",
+    "machine": "arm64",
+    "python": "3.12.13",
+    "pythonExecutableSha256": "eb9d74b9c7cfdfb2c9b91614edb2c3607360ba46c5aa7fc4557b3a4a23e97cff"
+  },
+  "analysisDependencyContract": {
+    "path": "services/go2_mapping_pipeline/requirements-analysis.txt",
+    "sha256": "16347743773712ceb235a4a2656aa73f1ef8946e687ba440695de512f4ecc744",
+    "installedIntoTemporaryIsolatedTarget": true,
+    "versions": {
+      "rosbags": "0.11.3",
+      "numpy": "2.2.6",
+      "opencv-python-headless": "4.13.0.92",
+      "open3d": "0.19.0",
+      "PyYAML": "6.0.2"
+    }
+  },
+  "targetedAnalysisTests": {
+    "command": "python3 -m unittest -v tests.test_nav2_profile_contract tests.test_mount_calibration_solver tests.test_mount_validation_extractor tests.test_localization_benchmark_tool",
+    "ran": 25,
+    "failed": 0,
+    "skipped": 0,
+    "sourceFiles": [
+      {
+        "path": "tests/test_nav2_profile_contract.py",
+        "sha256": "3eae54f8b12ad2549179adee2833e7cb313d54a286aafbbec6c39d27e5a70704"
+      },
+      {
+        "path": "tests/test_mount_calibration_solver.py",
+        "sha256": "6f7f568d367c408daff8d5300f46dc5c7b0f143a495d5a852904230589f5780b"
+      },
+      {
+        "path": "tests/test_mount_validation_extractor.py",
+        "sha256": "5698416c951c7f8a7529d019d159582f66c120fae4c817067b517f71438e065e"
+      },
+      {
+        "path": "tests/test_localization_benchmark_tool.py",
+        "sha256": "d9f73e74b400f40b8fe9a35a3817f1c8851ea225bff6b69495a67f6059c6f9db"
+      }
+    ]
+  },
+  "repositoryTests": {
+    "command": "python3 -m unittest discover -v",
+    "ran": 454,
+    "failed": 0,
+    "skipped": 0,
+    "elapsedSeconds": 13.610
+  },
+  "scope": {
+    "proved": "All repository tests, including Nav2 mutation gates, synthetic multi-session mount calibration, independent Open3D geometry validation, and multiframe localization accumulation, execute and pass with the project-locked analysis dependency versions.",
+    "notProved": "This macOS arm64 run does not prove Ubuntu 22.04 x86_64 binary installation, ROS 2 Humble runtime behavior, real mount calibration, localization accuracy, or robot motion safety."
+  }
+}

@@ -1,0 +1,24 @@
+[Unit]
+Description=Go2 evidence-bound map release worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=go2mapping
+Group=go2mapping
+WorkingDirectory=/opt/go2/gogoguard_dog_go2_real_code
+Environment=HOME=/var/lib/go2mapping
+Environment=PYTHONPATH=/opt/go2/gogoguard_dog_go2_real_code/services/go2_mapping_pipeline:/opt/go2/gogoguard_dog_go2_real_code/src/go2_site_ops:/opt/go2/gogoguard_dog_go2_real_code/src/go2_validation_runtime
+EnvironmentFile=/etc/go2/mapping-worker.env
+ExecStart=/bin/bash /opt/go2/gogoguard_dog_go2_real_code/deploy/mapping_host/run_release_worker.sh
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/data/go2
+
+[Install]
+WantedBy=multi-user.target

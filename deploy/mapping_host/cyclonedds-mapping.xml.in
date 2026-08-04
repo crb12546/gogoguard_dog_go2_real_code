@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CycloneDDS xmlns="https://cdds.io/config">
+  <Domain Id="any">
+    <General>
+      <Interfaces>
+        <NetworkInterface
+          address="__GO2_FIELD_BIND__"
+          presence_required="true" />
+      </Interfaces>
+      <AllowMulticast>spdp</AllowMulticast>
+      <DontRoute>true</DontRoute>
+    </General>
+  </Domain>
+</CycloneDDS>

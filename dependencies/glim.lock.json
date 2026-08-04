@@ -1,0 +1,123 @@
+{
+  "schema": "go2.glim_stack_lock.v1",
+  "name": "GLIM ROS 2 mapping stack",
+  "platform": {
+    "operatingSystem": "Ubuntu 22.04",
+    "rosDistro": "humble",
+    "architectures": [
+      "x86_64",
+      "aarch64"
+    ]
+  },
+  "defaultProfile": "cpu",
+  "profiles": {
+    "cpu": {
+      "buildWithCuda": false,
+      "description": "Portable CPU build for field laptops without a supported NVIDIA CUDA toolchain."
+    },
+    "gpu": {
+      "buildWithCuda": true,
+      "description": "CUDA build; the installed CUDA toolkit and target GPU architecture must be commissioned on the mapping host."
+    }
+  },
+  "components": {
+    "gtsam": {
+      "repository": "https://github.com/borglab/gtsam.git",
+      "tag": "4.3a0",
+      "commit": "af5d85ae5f49c03c4df8eb5316423eec844b8904",
+      "version": "4.3a0",
+      "license": "BSD-3-Clause"
+    },
+    "iridescence": {
+      "repository": "https://github.com/koide3/iridescence.git",
+      "commit": "bf065dd5b9c8ecee823e076d827af474fbc00d80",
+      "version": "1.0.3",
+      "license": "MIT",
+      "submodules": "Commit identities are transitively pinned by this repository tree and recorded in the installation receipt."
+    },
+    "gtsam_points": {
+      "repository": "https://github.com/koide3/gtsam_points.git",
+      "tag": "v1.2.2",
+      "commit": "9d32e7dbecf6015560d84b4901d6b0a6f483ec46",
+      "version": "1.2.2",
+      "license": "MIT"
+    },
+    "glim": {
+      "repository": "https://github.com/koide3/glim.git",
+      "commit": "aafbbff547bef21e48234ed3f810729552c2aa80",
+      "version": "1.2.2",
+      "license": "MIT"
+    },
+    "glim_ros2": {
+      "repository": "https://github.com/koide3/glim_ros2.git",
+      "commit": "4dccdaa4a1b27a3ab324981336a8fdb4ea67f1b4",
+      "version": "1.2.2",
+      "rosPackage": "glim_ros",
+      "license": "MIT"
+    }
+  },
+  "sourceCompatibilityContract": {
+    "glim": {
+      "src/glim/mapping/global_mapping.cpp": [
+        "serializeToBinaryFile(serializable_factors, path + \"/graph.bin\");",
+        "std::ofstream traj_lidar_ofs(path + \"/traj_lidar.txt\");",
+        "std::ofstream traj_imu_ofs(path + \"/traj_imu.txt\");",
+        "boost::format(\"%s/%06d\")",
+        "GlobalConfig::instance()->dump(path + \"/config\");"
+      ]
+    },
+    "glim_ros2": {
+      "src/glim_rosbag.cpp": [
+        "glim->declare_parameter<bool>(\"auto_quit\", auto_quit);",
+        "glim->declare_parameter<std::string>(\"dump_path\", dump_path);",
+        "glim->save(dump_path);"
+      ],
+      "src/glim_ros/glim_ros.cpp": [
+        "this->declare_parameter<std::string>(\"config_path\", \"config\");",
+        "glim::GlobalConfig::instance(config_path);"
+      ],
+      "src/offline_viewer.cpp": [
+        "(\"map_path\", value<std::string>()",
+        "(\"config_path\", value<std::string>()->default_value(\"config\")",
+        "(\"export_path\", value<std::string>()->default_value(\"\")",
+        "glim::OfflineViewer viewer(init_map_path, vm[\"export_path\"].as<std::string>());"
+      ]
+    }
+  },
+  "buildContract": {
+    "buildType": "Release",
+    "buildWithMarchNative": false,
+    "buildWithViewer": true,
+    "buildWithOpenCv": false,
+    "buildWithCvBridge": false,
+    "buildWithOpenMp": true,
+    "buildWithTbb": false,
+    "gtsamUseSystemEigen": true,
+    "tests": false,
+    "examples": false
+  },
+  "runtimeContract": {
+    "requiredExecutables": [
+      "glim_rosbag",
+      "offline_viewer",
+      "map_editor"
+    ],
+    "requiredConfigFiles": [
+      "config.json",
+      "config_global_mapping_cpu.json",
+      "config_global_mapping_gpu.json",
+      "config_global_mapping_pose_graph.json",
+      "config_logging.json",
+      "config_odometry_cpu.json",
+      "config_odometry_ct.json",
+      "config_odometry_gpu.json",
+      "config_preprocess.json",
+      "config_ros.json",
+      "config_sensors.json",
+      "config_sub_mapping_cpu.json",
+      "config_sub_mapping_gpu.json",
+      "config_sub_mapping_passthrough.json",
+      "config_viewer.json"
+    ]
+  }
+}
