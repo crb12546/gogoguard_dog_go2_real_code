@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>go2_validation_runtime</name>
+  <version>0.1.0</version>
+  <description>External-reference validation trace recorder for Go2 release evidence.</description>
+  <maintainer email="devnull@example.com">GoGoGuard</maintainer>
+  <license>Proprietary</license>
+
+  <buildtool_depend>ament_python</buildtool_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>go2_fastlio_patrol</exec_depend>
+  <exec_depend>go2_nav2_runtime</exec_depend>
+  <exec_depend>go2_nav2_interfaces</exec_depend>
+  <exec_depend>go2_site_ops</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>python3-psutil</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>rosbag2</exec_depend>
+  <exec_depend>rosbag2_interfaces</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>sensor_msgs_py</exec_depend>
+  <exec_depend>unitree_go</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

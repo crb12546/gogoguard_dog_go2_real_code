@@ -1581,6 +1581,8 @@ def stop_recording(args):
         == end_session_identity.get("pid")
         and start_session_identity.get("start_ticks")
         == end_session_identity.get("start_ticks")
+        and start_session_identity.get("executable")
+        == end_session_identity.get("executable")
     )
     if not same_session:
         errors.append("fastlio_session_changed_during_recording")
@@ -1593,7 +1595,12 @@ def stop_recording(args):
     completed_at = iso_time()
     sidecar = {
         "schema": "go2.route_recording_link.v1",
-        "status": "complete" if not errors else "complete_with_warnings",
+        # Every item currently collected in ``errors`` means the recording
+        # cannot prove route/session integrity.  Calling that state
+        # "complete_with_warnings" made the producer sound permissive while
+        # the patrol consumer correctly rejected it.  Keep the gate strict
+        # and make the artifact state unambiguous.
+        "status": "complete" if not errors else "incomplete",
         "recording_run_dir": str(run_dir),
         "route_file": str(route_file),
         "route_sha256": route_sha256,
