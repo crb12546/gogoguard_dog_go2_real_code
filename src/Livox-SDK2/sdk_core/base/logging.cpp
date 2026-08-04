@@ -55,5 +55,17 @@ void InitLogger() {
 }
 
 void UninitLogger() {
-  spdlog::drop_all();
+  // This SDK keeps its logger in a translation-unit global shared_ptr in
+  // addition to spdlog's registry.  Dropping only the registry leaves that
+  // shared_ptr alive until process-wide static destruction, which can happen
+  // after libspdlog has already torn down its internal state.  On ARM64 this
+  // produced a deterministic SIGSEGV after an otherwise clean ROS shutdown.
+  // Release the SDK-owned reference while spdlog is still fully alive.  Drop
+  // only our named logger so a component process cannot disturb unrelated
+  // users of the shared spdlog registry.
+  if (logger) {
+    logger->flush();
+  }
+  spdlog::drop("console");
+  logger.reset();
 }

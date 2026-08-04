@@ -6,6 +6,16 @@ set(SDK_LIBRARY_SHARED livox_lidar_sdk_shared)
 add_library(${SDK_LIBRARY_STATIC} STATIC "")
 add_library(${SDK_LIBRARY_SHARED} SHARED "")
 
+# Livox vendors spdlog 1.3.1 as header-only code inside this shared library,
+# while ROS 2 Humble loads the system spdlog with a newer ABI into the same
+# process.  Without local binding, ELF symbol interposition can redirect the
+# vendored logger's destructor into the incompatible system implementation and
+# crash during SDK shutdown.  The Livox public boundary is a C API, so binding
+# this library's internal symbols locally is both safe and necessary.
+if(UNIX AND NOT APPLE)
+  set_target_properties(${SDK_LIBRARY_SHARED} PROPERTIES LINK_FLAGS "-Wl,-Bsymbolic")
+endif()
+
 set(LIVOX_SDK_MAJOR_VERSION "0")
 set(LIVOX_SDK_MINOR_VERSION "0")
 set(LIVOX_SDK_PATCH_VERSION "2")
