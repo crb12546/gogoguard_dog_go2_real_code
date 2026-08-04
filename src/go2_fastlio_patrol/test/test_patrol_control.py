@@ -526,6 +526,16 @@ class PatrolControlTest(unittest.TestCase):
 
         self.assertEqual(command, (0.4, -0.12, 0.3))
 
+    def test_nonfinite_or_invalid_limits_fail_to_zero_not_max_speed(self):
+        for command in (
+            (float('nan'), 0.0, 0.0, 0.4, 0.12, 0.3),
+            (0.1, float('inf'), 0.0, 0.4, 0.12, 0.3),
+            (0.1, 0.0, -float('inf'), 0.4, 0.12, 0.3),
+            (0.1, 0.0, 0.0, float('nan'), 0.12, 0.3),
+            (0.1, 0.0, 0.0, -0.4, 0.12, 0.3),
+        ):
+            self.assertEqual(limit_planar_command(*command), (0.0, 0.0, 0.0))
+
     def test_lateral_obstacle_roi_follows_commanded_side(self):
         self.assertTrue(
             point_in_lateral_motion_roi(0.5, 0.4, 0.5, vy=0.1)

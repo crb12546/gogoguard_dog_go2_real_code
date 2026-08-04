@@ -1,8 +1,26 @@
 #!/usr/bin/env python3
-"""Small, deterministic planar-control helpers for CSV patrol."""
+"""
+Legacy line/corner controller helpers kept for offline experiments.
+
+The deployed nearest/lookahead follower does not use the line-following
+functions in this module.  Safety helpers are re-exported for compatibility,
+but their production home is :mod:`go2_fastlio_patrol.safety_core`.
+"""
 
 import bisect
 import math
+
+from go2_fastlio_patrol.safety_core import (
+    limit_planar_command,
+    point_in_lateral_motion_roi,
+    stream_receive_age,
+)
+
+__all__ = (
+    'limit_planar_command',
+    'point_in_lateral_motion_roi',
+    'stream_receive_age',
+)
 
 
 def normalize_angle(angle):
@@ -315,14 +333,6 @@ def feedback_motion_scale(
     return 0.0
 
 
-def stream_receive_age(now, last_receive_time):
-    """Measure stream freshness from local receipt, not message stamps."""
-    receive_time = float(last_receive_time)
-    if not math.isfinite(receive_time) or receive_time <= 0.0:
-        return float('inf')
-    return max(0.0, float(now) - receive_time)
-
-
 def effective_forward_speed(
     requested_speed,
     target_speed,
@@ -415,57 +425,3 @@ def line_follow_command(
         target_yaw - float(current_yaw)
     )
     return command
-
-
-def limit_planar_command(
-    vx,
-    vy,
-    yaw_rate,
-    max_vx,
-    max_vy,
-    max_yaw_rate,
-    enabled=True,
-):
-    """Clamp a command, or return a complete zero command for a safety stop."""
-    if not enabled:
-        return 0.0, 0.0, 0.0
-
-    def clamp(value, limit):
-        limit = max(0.0, float(limit))
-        return max(-limit, min(limit, float(value)))
-
-    return (
-        clamp(vx, max_vx),
-        clamp(vy, max_vy),
-        clamp(yaw_rate, max_yaw_rate),
-    )
-
-
-def point_in_lateral_motion_roi(
-    x,
-    y,
-    z,
-    vy,
-    cmd_deadband=0.02,
-    x_min=0.10,
-    x_max=1.00,
-    inner_y=0.30,
-    outer_y=0.65,
-    z_min=0.25,
-    z_max=0.90,
-):
-    """Return whether a point blocks the side selected by body-frame ``vy``."""
-    vy = float(vy)
-    if abs(vy) <= max(0.0, float(cmd_deadband)):
-        return False
-    if not (
-        float(x_min) <= float(x) <= float(x_max)
-        and float(z_min) <= float(z) <= float(z_max)
-    ):
-        return False
-
-    inner_y = abs(float(inner_y))
-    outer_y = max(inner_y, abs(float(outer_y)))
-    if vy > 0.0:
-        return inner_y <= float(y) <= outer_y
-    return -outer_y <= float(y) <= -inner_y

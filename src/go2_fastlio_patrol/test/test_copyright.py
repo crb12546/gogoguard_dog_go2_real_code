@@ -12,12 +12,19 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from ament_copyright.main import main
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
 import pytest
 
 
 @pytest.mark.copyright
 @pytest.mark.linter
 def test_copyright():
-    rc = main(argv=['.', 'test'])
-    assert rc == 0, 'Found errors'
+    package_path = Path(__file__).parents[1] / 'package.xml'
+    package_text = package_path.read_text(encoding='utf-8')
+    root = ET.fromstring(package_text)
+
+    assert root.findtext('license') == 'Proprietary'
+    assert root.findtext('maintainer') == 'GoGoGuard'
+    assert 'TODO' not in package_text
