@@ -50,6 +50,7 @@ ARTIFACT_SPECS = {
     "potree": ArtifactSpec("directory", "artifacts/potree"),
     "site_overview": ArtifactSpec("directory", "artifacts/overview"),
     "stability_evidence": ArtifactSpec("file", "artifacts/review/stability_evidence.json"),
+    "dynamic_map_analysis": ArtifactSpec("directory", "artifacts/review/dynamic_map_analysis"),
     "review_tasks": ArtifactSpec("file", "artifacts/review/tasks.json"),
     "reference_route": ArtifactSpec("file", "artifacts/review/reference_route.json"),
     "capture_manifests": ArtifactSpec("directory", "artifacts/review/capture_manifests"),
@@ -871,6 +872,7 @@ class MapVersionStore:
             cloud = root / artifacts["map_cloud"]["path"]
             if overview_metadata.get("sourceMapCloudSha256") != _sha256_file(cloud):
                 raise MapStoreError("site overview belongs to a different map cloud")
+        dynamic_contract_hash = None
         if "stability_evidence" in artifacts:
             evidence_path = root / artifacts["stability_evidence"]["path"]
             try:
@@ -887,6 +889,39 @@ class MapVersionStore:
                 or len(evidence["sessionIds"]) < 2
             ):
                 raise MapStoreError("stability evidence must cover at least two acquisitions")
+            if evidence.get("schema") == "go2.dynamic_map_evidence.v2":
+                algorithm = evidence.get("algorithmContract")
+                if (
+                    not isinstance(algorithm, dict)
+                    or algorithm.get("id") != "dufomap"
+                    or algorithm.get("version") != "1.1.1"
+                    or not SHA256.fullmatch(str(algorithm.get("contractSha256", "")))
+                ):
+                    raise MapStoreError("DUFOMap evidence has an invalid algorithm contract")
+                unhashed_algorithm = dict(algorithm)
+                dynamic_contract_hash = unhashed_algorithm.pop("contractSha256")
+                if hashlib.sha256(_canonical_json(unhashed_algorithm)).hexdigest() != dynamic_contract_hash:
+                    raise MapStoreError("DUFOMap algorithm contract hash mismatch")
+                if "dynamic_map_analysis" not in artifacts:
+                    raise MapStoreError("DUFOMap evidence has no sealed analysis maps")
+                analysis_root = root / artifacts["dynamic_map_analysis"]["path"]
+                algorithm_artifacts = evidence.get("algorithmArtifacts")
+                if not isinstance(algorithm_artifacts, dict):
+                    raise MapStoreError("DUFOMap evidence has no algorithm artifact contract")
+                for name, expected_path in (
+                    ("cleanMap", "clean_map.pcd"),
+                    ("dynamicMap", "dynamic_map.pcd"),
+                ):
+                    record = algorithm_artifacts.get(name)
+                    candidate = analysis_root / expected_path
+                    if (
+                        not isinstance(record, dict)
+                        or record.get("path") != expected_path
+                        or not candidate.is_file()
+                        or candidate.is_symlink()
+                        or record.get("sha256") != _sha256_file(candidate)
+                    ):
+                        raise MapStoreError("DUFOMap analysis artifact hash mismatch: %s" % name)
         if "reference_route" in artifacts:
             reference_path = root / artifacts["reference_route"]["path"]
             try:
@@ -1047,6 +1082,15 @@ class MapVersionStore:
                 visual = evidence.get("visualComparison") if isinstance(evidence, dict) else None
                 if not isinstance(rows, list) or not isinstance(visual, dict):
                     raise MapStoreError("object review task has no visual comparison evidence")
+                if dynamic_contract_hash is not None:
+                    task_algorithm = evidence.get("algorithmContract")
+                    if (
+                        not isinstance(task_algorithm, dict)
+                        or task_algorithm.get("contractSha256") != dynamic_contract_hash
+                        or evidence.get("decisionBasis")
+                        != "dufomap_static_dynamic_plus_observable_absence"
+                    ):
+                        raise MapStoreError("object review task is not bound to DUFOMap evidence")
                 state_by_acquisition = {
                     str(row.get("acquisitionId", "")): str(row.get("state", ""))
                     for row in rows

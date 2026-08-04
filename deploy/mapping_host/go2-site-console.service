@@ -1,0 +1,24 @@
+[Unit]
+Description=Go2 site delivery console
+After=network-online.target go2-release-worker.service
+Wants=network-online.target go2-mount-calibration-worker.service go2-mapping-acquisition-worker.service go2-release-worker.service
+
+[Service]
+Type=simple
+User=go2mapping
+Group=go2mapping
+WorkingDirectory=/opt/go2/gogoguard_dog_go2_real_code
+Environment=HOME=/var/lib/go2mapping
+EnvironmentFile=/etc/go2/mapping-worker.env
+ExecStart=/bin/bash /opt/go2/gogoguard_dog_go2_real_code/deploy/mapping_host/run_site_console.sh
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/data/go2
+
+[Install]
+WantedBy=multi-user.target

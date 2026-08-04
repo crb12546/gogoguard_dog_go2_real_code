@@ -1,0 +1,14 @@
+{
+  "schema": "go2.vendor_lock.v1",
+  "name": "Potree",
+  "repository": "https://github.com/potree/potree.git",
+  "tag": "1.8.2",
+  "commit": "3013577379b5c8530ebca3cdc980f7585ae2320f",
+  "archive": {
+    "url": "https://codeload.github.com/potree/potree/tar.gz/refs/tags/1.8.2",
+    "sha256": "b5b36a549f4d8ae426f6a50c5cd47b2839156d1ddd3277bb06e6eb2993050f0a",
+    "root": "potree-1.8.2"
+  },
+  "license": "BSD-2-Clause",
+  "purpose": "Production point-cloud rendering only; Go2 code supplies review tasks and immutable map URLs."
+}
