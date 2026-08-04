@@ -333,6 +333,11 @@ class MapVersionStore:
             return self.verify(version_id)
         except Exception:
             if staging.exists():
+                # Artifact directories may come from already sealed inputs and
+                # therefore carry 0555/0444 modes.  A validation failure must
+                # preserve the original error instead of being masked by a
+                # PermissionError while removing the private staging tree.
+                self._make_writable(staging)
                 shutil.rmtree(str(staging))
             raise
 
