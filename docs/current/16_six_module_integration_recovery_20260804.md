@@ -38,6 +38,10 @@
 Git bundle 已通过 `git bundle verify`；tar 中 113 个非目录项与恢复时的未跟踪清单一致。旧分支在本 PR
 完成干净验证和合并前不删除。
 
+最终 PR 相对 `main` 共 422 个路径：327 个 tracked 恢复路径 + 113 个未跟踪路径 - 21 个明确
+排除项 + 1 个干净复测发现的 ignored Livox manifest + 1 个对应 ignore 规则修正 + 1 份本整合文档。
+七个功能提交分别对应共享基础、采集标定、地图工厂、持续定位、Nav2/安全、审阅发布和产品/部署集成。
+
 ## 3. 冲突是怎样解决的
 
 已提交分支之间没有 Git 文本冲突，但存在以下逻辑冲突：
@@ -53,8 +57,9 @@ Git bundle 已通过 `git bundle verify`；tar 中 113 个非目录项与恢复�
 
 以下内容有意不进入本 PR：
 
-- `src/go2_loop_backend` 的纯 lint、换行和无关元数据改写；
-- `src/go2_map_manager` 两个 C++ 文件的大面积格式化；
+- `src/go2_loop_backend/go2_loop_backend` 的纯 lint 和换行改写；构建合同需要的版本、维护者、
+  许可证和元数据测试已保留；
+- `src/go2_map_manager` 两个 C++ 文件的大面积格式化；只保留仓库所有权门需要的版权首行；
 - `vite.config.js`、`vite.config.d.ts` 等 TypeScript 编译产物；
 - 明确标注“禁止发布”的早期 Site Console 静态原型；
 - `tmp/` 下可能受厂商许可限制的私有协议 PDF。
@@ -198,6 +203,21 @@ flowchart TB
 4. Python compileall、shell 语法和仓库完整性检查；
 5. 公开仓库敏感信息扫描；
 6. 在干净 worktree 中复跑，证明结果不依赖原始脏工作区。
+
+本次干净 worktree 实测结果：
+
+| 检查 | 结果 |
+|---|---|
+| 顶层 `unittest` | 531 项通过，29 项按本机缺少分析依赖跳过，0 失败 |
+| 旧巡检控制回归 | 36 项通过，0 失败 |
+| Python `compileall` | 通过 |
+| Shell `bash -n` | 通过 |
+| `tools/check_integrity.py` | 0 处断裂 |
+| 公开仓库凭据扫描 | 未发现 token、私钥、口令或带认证信息的 URL |
+
+首次干净复测还发现原脏工作区依赖一个被 `.gitignore` 忽略的 Livox `package.xml`，以及构建合同
+依赖此前被误判为纯元数据的包身份和版权门。整合已把 canonical ROS 2 manifest 纳入 Git，并只摘取
+必要元数据/版权 hunk；没有带回整文件格式化。
 
 需要目标环境或真机的检查明确留到后续任务：
 

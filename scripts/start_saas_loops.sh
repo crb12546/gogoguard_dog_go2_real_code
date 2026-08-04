@@ -14,6 +14,10 @@ OUTBOX_LOG=${GO2_SAAS_OUTBOX_LOG:-/tmp/go2_saas_outbox.log}
 EXECUTE_SAFE=${GO2_SAAS_EXECUTE_SAFE:-1}
 WAIT_VALID_TIME_SCRIPT=${GO2_WAIT_VALID_TIME_SCRIPT:-${WS}/scripts/wait_valid_time.sh}
 TIME_WAIT_TIMEOUT=${GO2_TIME_WAIT_TIMEOUT:-180}
+COMMAND_INTERVAL=${GO2_SAAS_COMMAND_INTERVAL:-0.25}
+TELEMETRY_REFRESH_INTERVAL=${GO2_SAAS_TELEMETRY_REFRESH_INTERVAL:-5}
+COMMAND_MAX_BACKOFF=${GO2_SAAS_COMMAND_MAX_BACKOFF:-10}
+SEEN_FILE=${GO2_SAAS_SEEN_FILE:-${WS}/patrol_logs/go2_saas_seen_commands.json}
 
 load_env() {
   # shellcheck disable=SC1091
@@ -43,7 +47,7 @@ start_loops() {
     "$WAIT_VALID_TIME_SCRIPT" "$TIME_WAIT_TIMEOUT" || return $?
   fi
   touch "$COMMAND_RUN" "$VIDEO_RUN" "$OUTBOX_RUN"
-  command_args=( "$PY" -u "$AGENT" command-loop --interval 5 --run-file "$COMMAND_RUN" --ros-timeout 1.5 --post-timeout 5 )
+  command_args=( "$PY" -u "$AGENT" command-loop --interval "$COMMAND_INTERVAL" --telemetry-refresh-interval "$TELEMETRY_REFRESH_INTERVAL" --max-backoff "$COMMAND_MAX_BACKOFF" --run-file "$COMMAND_RUN" --seen-file "$SEEN_FILE" --ros-timeout 1.5 --post-timeout 5 )
   if [ "$EXECUTE_SAFE" = "1" ]; then
     command_args+=( --execute-safe )
   fi

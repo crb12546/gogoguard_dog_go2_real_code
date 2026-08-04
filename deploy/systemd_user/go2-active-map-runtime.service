@@ -1,0 +1,18 @@
+[Unit]
+Description=GO2 warm fixed-map localization, Nav2 patrol and final safety chain
+After=go2-fastlio-base.service
+Requires=go2-fastlio-base.service
+
+[Service]
+Type=simple
+EnvironmentFile=-%h/.config/go2_runtime.env
+ExecStart=/bin/bash -lc 'source /home/unitree/go2_fastlio_ws/scripts/env_common.sh && exec ros2 launch go2_nav2_runtime active_map_patrol.launch.py'
+# A deliberate release switch shuts down the complete ROS launch generation.
+# systemd then starts one coherent generation bound to the new active release.
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+KillMode=control-group
+
+[Install]
+WantedBy=default.target

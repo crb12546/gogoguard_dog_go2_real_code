@@ -8,6 +8,34 @@ export RECORD_ROOT=${ROUTE_ROOT}/records
 export LOG_DIR=${WS}/patrol_logs
 export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 
+if [ -z "${GO2_ROS_DISTRO:-}" ]; then
+  if [ -f /opt/ros/humble/setup.bash ]; then
+    export GO2_ROS_DISTRO=humble
+  elif [ -f /opt/ros/foxy/setup.bash ]; then
+    export GO2_ROS_DISTRO=foxy
+  else
+    echo "[env_common] ERROR: neither ROS 2 Humble nor Foxy is installed" >&2
+    return 2
+  fi
+fi
+case "${GO2_ROS_DISTRO}" in
+  humble|foxy) ;;
+  *)
+    echo "[env_common] ERROR: unsupported GO2_ROS_DISTRO=${GO2_ROS_DISTRO}" >&2
+    return 2
+    ;;
+esac
+if [ ! -f "/opt/ros/${GO2_ROS_DISTRO}/setup.bash" ]; then
+  echo "[env_common] ERROR: /opt/ros/${GO2_ROS_DISTRO}/setup.bash missing" >&2
+  return 2
+fi
+
+export GO2_DEPENDENCY_PREFIX=${GO2_DEPENDENCY_PREFIX:-/opt/go2/deps}
+if [ -d "${GO2_DEPENDENCY_PREFIX}/lib" ]; then
+  export LD_LIBRARY_PATH="${GO2_DEPENDENCY_PREFIX}/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+  export CMAKE_PREFIX_PATH="${GO2_DEPENDENCY_PREFIX}${CMAKE_PREFIX_PATH:+:${CMAKE_PREFIX_PATH}}"
+fi
+
 export GO2_WIRED_MAC=${GO2_WIRED_MAC:-4c:bb:47:ab:e4:c2}
 
 find_iface_by_mac() {
@@ -43,9 +71,9 @@ EOF
   export CYCLONEDDS_URI=${CYCLONEDDS_URI:-file://${GO2_CYCLONEDDS_CONFIG}}
 fi
 
-source /opt/ros/foxy/setup.bash
+source "/opt/ros/${GO2_ROS_DISTRO}/setup.bash"
 
-if [ -f /unitree/module/graph_pid_ws/install/setup.bash ]; then
+if [ "${GO2_ROS_DISTRO}" = "foxy" ] && [ -f /unitree/module/graph_pid_ws/install/setup.bash ]; then
   source /unitree/module/graph_pid_ws/install/setup.bash
 fi
 

@@ -9,11 +9,16 @@ packages. Secrets are read from the process environment, normally sourced from
 from __future__ import print_function
 
 import argparse
+import copy
 import csv
+import datetime
+import fcntl
 import hashlib
 import json
 import math
+import multiprocessing
 import os
+import queue
 import re
 import shlex
 import ssl
@@ -54,6 +59,16 @@ STOP_PATROL_COMMANDS = set(["stop_patrol", "patrol_stop", "stop_route"])
 # 而该文件全仓无任何脚本生成;真正的视频门控是 patrol_logs/run/patrol_video.active。
 # 保留会误导运维:云端点击后返回 CAMERA_LOOP_STOPPED,实际什么也没发生。
 SAFE_COMMANDS = set(["ping", "noop", "status", "start_base", "stop_base"])
+STATE_CHANGING_COMMANDS = (
+    START_PATROL_COMMANDS
+    | STOP_PATROL_COMMANDS
+    | GOTO_COMMANDS
+    | set(["start_base", "stop_base"])
+)
+COMMAND_LEDGER_SCHEMA = "go2.command_execution_ledger.v1"
+COMMAND_LEDGER_MAX_ENTRIES = int(
+    os.environ.get("GO2_COMMAND_LEDGER_MAX_ENTRIES", "2048")
+)
 
 ROUTE_NAME_RE = re.compile(r"^[A-Za-z0-9_\-]{1,80}(\.csv)?$")
 PATROL_ROSBAG_TOPICS = (
@@ -70,6 +85,7 @@ PATROL_ROSBAG_READY_ATTEMPTS = 50
 PATROL_ROSBAG_READY_POLL_SECONDS = 0.2
 PATROL_GUARD_READY_ATTEMPTS = 50
 PATROL_GUARD_READY_POLL_SECONDS = 0.2
+_WARM_RUNTIME_CLIENT = None
 
 
 def now_local_text():
@@ -605,16 +621,7 @@ def strict_bool(value, name):
 
 
 def localization_mode_from_params(params):
-    """Choose a startup frame policy without making PCD the default.
-
-    The normal mode is a manual start anchor: the operator places the dog at
-    the physical route start, and a temporary route is rigidly transformed
-    into the current FAST-LIO session.  PCD/ICP remains an explicit mode.
-
-    Historical ``origin``/``direct`` requests are intentionally treated as
-    manual anchors.  Comparing their old absolute CSV coordinates with a new
-    FAST-LIO origin after a reboot is not meaningful.
-    """
+    """Choose the versioned-map runtime, with old CSV modes opt-in only."""
     mode_keys = ("localizationMode", "localization_mode")
     requested_modes = []
     for key in mode_keys:
@@ -623,6 +630,10 @@ def localization_mode_from_params(params):
             continue
         normalized = str(value).strip().lower().replace("-", "_")
         aliases = {
+            "map": "map",
+            "active_map": "map",
+            "versioned_map": "map",
+            "continuous": "map",
             "manual": "manual_anchor",
             "manual_anchor": "manual_anchor",
             "start_anchor": "manual_anchor",
@@ -633,11 +644,11 @@ def localization_mode_from_params(params):
             "pcd": "pcd",
             "relocalize": "pcd",
             "relocalization": "pcd",
-            "map": "pcd",
         }
         if normalized not in aliases:
             raise ValueError(
-                "invalid localization mode %r; use manual_anchor or pcd" % value
+                "invalid localization mode %r; use map (legacy: manual_anchor or pcd)"
+                % value
             )
         requested_modes.append(aliases[normalized])
 
@@ -665,11 +676,11 @@ def localization_mode_from_params(params):
             mode = "pcd" if legacy_values[0] else "manual_anchor"
         else:
             configured = os.environ.get(
-                "GO2_PATROL_LOCALIZATION_MODE", "manual_anchor"
+                "GO2_PATROL_LOCALIZATION_MODE", "map"
             )
             mode = (
                 str(configured).strip().lower().replace("-", "_")
-                or "manual_anchor"
+                or "map"
             )
             if mode in (
                 "manual",
@@ -681,11 +692,13 @@ def localization_mode_from_params(params):
             ):
                 mode = "manual_anchor"
             elif mode in ("relocalize", "relocalization", "map"):
-                mode = "pcd"
-            if mode not in ("manual_anchor", "pcd"):
+                mode = "map" if mode == "map" else "pcd"
+            elif mode in ("active_map", "versioned_map", "continuous"):
+                mode = "map"
+            if mode not in ("map", "manual_anchor", "pcd"):
                 raise ValueError(
                     "invalid GO2_PATROL_LOCALIZATION_MODE=%r; "
-                    "use manual_anchor or pcd"
+                    "use map (legacy: manual_anchor or pcd)"
                     % configured
                 )
 
@@ -702,9 +715,20 @@ def localization_mode_from_params(params):
             continue
         required = strict_bool(value, key)
         break
-    if required and mode != "pcd":
-        raise ValueError("requireRelocalize=true requires localizationMode=pcd")
+    if required and mode not in ("map", "pcd"):
+        raise ValueError(
+            "requireRelocalize=true requires localizationMode=map or legacy pcd"
+        )
     return mode
+
+
+def legacy_patrol_enabled():
+    return os.environ.get("GO2_ALLOW_LEGACY_PATROL", "0").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    )
 
 
 def route_map_candidates(route_path):
@@ -847,8 +871,11 @@ def collect_ros(timeout_sec=1.5):
     data = {"ok": False, "errors": []}
     try:
         import rclpy
+        from geometry_msgs.msg import PoseWithCovarianceStamped
         from nav_msgs.msg import Odometry
         from rclpy.node import Node
+        from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+        from std_msgs.msg import String
     except Exception as exc:  # noqa: BLE001
         data["errors"].append("ros_import: " + repr(exc))
         return data
@@ -864,9 +891,26 @@ def collect_ros(timeout_sec=1.5):
         def __init__(self):
             super().__init__("go2_saas_agent")
             self.odom = None
+            self.localization_pose = None
+            self.runtime = None
             self.low = None
             self.sport = None
             self.create_subscription(Odometry, "/Odometry", self.on_odom, 5)
+            self.create_subscription(
+                PoseWithCovarianceStamped,
+                "/localization/pose",
+                self.on_localization_pose,
+                5,
+            )
+            runtime_qos = QoSProfile(depth=1)
+            runtime_qos.reliability = ReliabilityPolicy.RELIABLE
+            runtime_qos.durability = DurabilityPolicy.TRANSIENT_LOCAL
+            self.create_subscription(
+                String,
+                "/go2/runtime/status",
+                self.on_runtime,
+                runtime_qos,
+            )
             if LowState is not None:
                 self.create_subscription(LowState, "/lf/lowstate", self.on_low, 5)
             if SportModeState is not None:
@@ -874,6 +918,13 @@ def collect_ros(timeout_sec=1.5):
 
         def on_odom(self, msg):
             self.odom = msg
+
+        def on_localization_pose(self, msg):
+            self.localization_pose = msg
+
+        def on_runtime(self, msg):
+            value = parse_json_text(msg.data)
+            self.runtime = value if isinstance(value, dict) else None
 
         def on_low(self, msg):
             self.low = msg
@@ -889,16 +940,28 @@ def collect_ros(timeout_sec=1.5):
             rclpy.spin_once(node, timeout_sec=0.1)
             if node.odom is not None and (LowState is None or node.low is not None) and (SportModeState is None or node.sport is not None):
                 break
-        if node.odom is not None:
+        if node.localization_pose is not None:
+            pose = node.localization_pose.pose.pose
+            data["pose"] = {
+                "frame": "map",
+                "source": "/localization/pose",
+                "x": round(float(pose.position.x), 3),
+                "y": round(float(pose.position.y), 3),
+                "z": round(float(pose.position.z), 3),
+                "yaw": round(float(yaw_from_quat(pose.orientation)), 3),
+            }
+        elif node.odom is not None:
             pose = node.odom.pose.pose
             data["pose"] = {
-                "frame": "fast_lio_map",
+                "frame": node.odom.header.frame_id or "odom",
                 "source": "/Odometry",
                 "x": round(float(pose.position.x), 3),
                 "y": round(float(pose.position.y), 3),
                 "z": round(float(pose.position.z), 3),
                 "yaw": round(float(yaw_from_quat(pose.orientation)), 3),
             }
+        if node.runtime is not None:
+            data["runtime"] = node.runtime
         if node.low is not None:
             low = node.low
             temps = [int(item.temperature) for item in low.motor_state[:12]]
@@ -918,7 +981,12 @@ def collect_ros(timeout_sec=1.5):
                 "vx": round(float(sport.velocity[0]), 3),
                 "vyaw": round(float(sport.yaw_speed), 3),
             }
-        data["ok"] = bool(data.get("pose") or data.get("battery") or data.get("sport"))
+        data["ok"] = bool(
+            data.get("pose")
+            or data.get("battery")
+            or data.get("sport")
+            or data.get("runtime")
+        )
         node.destroy_node()
         rclpy.shutdown()
     except Exception as exc:  # noqa: BLE001
@@ -938,40 +1006,13 @@ def network_summary():
     hostname, _, _ = shell_out(["hostname"], timeout=2)
     addrs, _, _ = shell_out(["hostname", "-I"], timeout=2)
     route, _, _ = shell_out(["sh", "-c", "ip route show default 2>/dev/null | head -1"], timeout=2)
-    summary = {"hostname": hostname, "addresses": addrs.split(), "defaultRoute": route}
-    try:
-        state = json.loads(Path("/run/go2-4g-manager-state.json").read_text())
-    except Exception:  # noqa: BLE001
-        state = None
-    if isinstance(state, dict):
-        modem = state.get("modem") if isinstance(state.get("modem"), dict) else {}
-        link = state.get("usb_link") if isinstance(state.get("usb_link"), dict) else {}
-        summary["cellular"] = {
-            "state": state.get("state"),
-            "reason": state.get("reason"),
-            "updatedAt": state.get("updated_at"),
-            "interface": state.get("interface"),
-            "addresses": state.get("addresses") or [],
-            "managerVersion": state.get("manager_version"),
-            "csq": modem.get("csq"),
-            "registered": modem.get("registered"),
-            "usbLink": {
-                "device": link.get("device"),
-                "speedMbps": link.get("speed_mbps"),
-                "expectedHighSpeedMbps": link.get("expected_high_speed_mbps"),
-                "degraded": bool(link.get("degraded")),
-                "maxPower": link.get("max_power"),
-                "protocolWarningCount": link.get("protocol_warning_count", 0),
-            },
-            "rebootRequired": bool(state.get("reboot_required")),
-            "recovery": state.get("recovery"),
-            "protectedWorkloads": state.get("protected_workloads") or [],
-        }
-    return summary
+    return {"hostname": hostname, "addresses": addrs.split(), "defaultRoute": route}
 
 
 def infer_status(processes):
-    if processes.get("follower") or processes.get("safe"):
+    # The final safety node is deliberately always warm in the new runtime;
+    # its presence no longer means the dog is moving.
+    if processes.get("follower"):
         return "patrolling"
     if processes.get("pcd"):
         return "scan"
@@ -979,6 +1020,21 @@ def infer_status(processes):
         return "video_recording"
     if processes.get("fastlio") or processes.get("livox"):
         return "ready"
+    return "idle"
+
+
+def infer_runtime_status(runtime, processes):
+    if not isinstance(runtime, dict) or runtime.get("schema") != "go2.runtime_status.v1":
+        return infer_status(processes)
+    state = runtime.get("state")
+    if state in ("PATROLLING", "STARTING", "STOPPING"):
+        return "patrolling"
+    if state in ("READY", "COMPLETED"):
+        return "ready"
+    if state in ("FAULT", "DEGRADED"):
+        return "error"
+    if state in ("LOCALIZING", "POSITIONING", "BOOTING"):
+        return "initializing"
     return "idle"
 
 
@@ -994,6 +1050,7 @@ def heartbeat_payload(args):
     pose = ros.get("pose")
     sport = ros.get("sport") or {}
     processes = process_status()
+    runtime = ros.get("runtime") or {}
     route_file = current_route_file()
     payload = {
         "robotId": rid,
@@ -1001,7 +1058,7 @@ def heartbeat_payload(args):
         "timestamp": int(time.time()),
         "sentAt": now_text(),
         "agent": "go2_saas_agent",
-        "status": infer_status(processes),
+        "status": infer_runtime_status(runtime, processes),
         "pose": pose,
         "position": pose,
         "motion": {
@@ -1010,13 +1067,19 @@ def heartbeat_payload(args):
             "velocity": {"vx": sport.get("vx"), "vyaw": sport.get("vyaw")},
         },
         "patrol": {
-            "running": bool(processes.get("follower") or processes.get("safe")),
+            "running": runtime.get("state") in ("PATROLLING", "STARTING"),
+            "mapVersion": runtime.get("mapVersion"),
+            "routeId": runtime.get("routeId"),
+            "routeHash": runtime.get("routeHash"),
+            "state": runtime.get("state"),
+            "reason": runtime.get("reason"),
             "route_file": Path(route_file).name if route_file else "",
         },
         "battery": ros.get("battery"),
         "diagnostics": {
             "processes": processes,
             "network": network_summary(),
+            "runtime": runtime or None,
         },
         "telemetry": {
             "battery": ros.get("battery"),
@@ -1033,6 +1096,120 @@ def heartbeat_payload(args):
         except Exception as exc:  # noqa: BLE001
             payload["commandResponseError"] = repr(exc)
     return payload
+
+
+def command_poll_payload(telemetry_payload, sequence, telemetry_age_sec):
+    """Build a fresh command request without re-running heavy telemetry I/O."""
+    payload = copy.deepcopy(telemetry_payload)
+    payload["time"] = now_local_text()
+    payload["timestamp"] = int(time.time())
+    payload["sentAt"] = now_text()
+    payload["commandPoll"] = {
+        "schema": "go2.command_poll.v1",
+        "sequence": int(sequence),
+        "telemetryAgeMs": int(max(0.0, telemetry_age_sec) * 1000),
+        "sentAt": payload["sentAt"],
+    }
+    return payload
+
+
+def _command_telemetry_worker(args, refresh_interval, output_queue, stop_event):
+    """Collect ROS telemetry in another process so rclpy contexts never race."""
+    while not stop_event.wait(refresh_interval):
+        try:
+            payload = heartbeat_payload(args)
+            try:
+                output_queue.put_nowait((time.monotonic(), payload))
+            except queue.Full:
+                try:
+                    output_queue.get_nowait()
+                except queue.Empty:
+                    pass
+                output_queue.put_nowait((time.monotonic(), payload))
+        except Exception as exc:  # noqa: BLE001
+            print(
+                "COMMAND_TELEMETRY_REFRESH_ERROR",
+                repr(exc),
+                file=sys.stderr,
+                flush=True,
+            )
+
+
+class CommandTelemetryCache(object):
+    """Refresh expensive heartbeat data outside the command/ROS process."""
+
+    def __init__(self, args, refresh_interval):
+        self.args = args
+        self.refresh_interval = max(0.25, float(refresh_interval))
+        # A fresh interpreter avoids inheriting any DDS/rclpy state left by
+        # the initial synchronous snapshot on Linux's default fork context.
+        self._context = multiprocessing.get_context("spawn")
+        self._stop = self._context.Event()
+        self._updates = self._context.Queue(maxsize=1)
+        self._process = None
+        self._payload = None
+        self._collected_monotonic = 0.0
+
+    def refresh(self):
+        payload = heartbeat_payload(self.args)
+        collected = time.monotonic()
+        self._payload = payload
+        self._collected_monotonic = collected
+        return payload
+
+    def start(self):
+        # The service starts during boot, so one synchronous snapshot is fine.
+        # Subsequent refreshes must not delay a command that has just arrived.
+        self.refresh()
+        worker_args = argparse.Namespace(
+            robot_id=self.args.robot_id,
+            ros_timeout=self.args.ros_timeout,
+        )
+        self._process = self._context.Process(
+            target=_command_telemetry_worker,
+            args=(
+                worker_args,
+                self.refresh_interval,
+                self._updates,
+                self._stop,
+            ),
+            name="go2-command-telemetry",
+            daemon=True,
+        )
+        self._process.start()
+
+    def _accept_latest_update(self):
+        while True:
+            try:
+                collected, payload = self._updates.get_nowait()
+            except queue.Empty:
+                return
+            self._payload = payload
+            self._collected_monotonic = float(collected)
+
+    def payload_for_poll(self, sequence):
+        self._accept_latest_update()
+        if self._payload is None:
+            raise RuntimeError("command telemetry cache is not initialized")
+        payload = self._payload
+        age_sec = max(0.0, time.monotonic() - self._collected_monotonic)
+        return command_poll_payload(payload, sequence, age_sec)
+
+    def close(self):
+        self._stop.set()
+        if self._process is not None:
+            self._process.join(timeout=2.0)
+        self._updates.close()
+
+
+def command_poll_delay(interval, consecutive_failures, max_backoff):
+    """Return the healthy cadence or bounded exponential network backoff."""
+    base = max(0.1, float(interval))
+    maximum = max(base, float(max_backoff))
+    if consecutive_failures <= 0:
+        return base
+    exponent = min(int(consecutive_failures), 8)
+    return min(maximum, base * (2 ** exponent))
 
 
 def upload_asset(path, kind, robot_id, dry_run=False, endpoint=None, timeout=180, patrol_id=""):
@@ -1098,25 +1275,101 @@ def upload_asset(path, kind, robot_id, dry_run=False, endpoint=None, timeout=180
     return rc
 
 
-def command_id(command, index=0):
+def explicit_command_id(command):
     for key in ("commandId", "id", "cmdId", "command_id"):
         value = command.get(key)
-        if value:
-            return str(value)
-    return "generated-%d-%d" % (int(time.time()), index)
+        if value is not None and str(value).strip():
+            return str(value).strip()
+    return None
+
+
+def command_fingerprint(command):
+    canonical = json.dumps(
+        command,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
+
+
+def command_id(command, index=0):
+    del index
+    explicit = explicit_command_id(command)
+    if explicit is not None:
+        return explicit
+    # A wall-clock/index fallback changes on every poll and can execute the
+    # same malformed motion command repeatedly.  The content digest is stable
+    # enough to report and deduplicate the fail-closed rejection.
+    return "missing-" + command_fingerprint(command)
 
 
 def command_action(command):
     for key in ("action", "type", "name", "command", "cmd"):
         value = command.get(key)
         if value:
-            return str(value).strip().lower().replace("-", "_")
+            raw = str(value).strip()
+            # SaaS history contains snake_case, kebab-case, camelCase and a
+            # few separator-free action names.  Normalize once at the cloud
+            # boundary; every internal branch then sees one canonical action.
+            normalized = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", raw)
+            normalized = re.sub(r"[\s-]+", "_", normalized).strip("_").lower()
+            normalized = re.sub(r"_+", "_", normalized)
+            separator_free_aliases = {
+                "startpatrol": "start_patrol",
+                "patrolstart": "patrol_start",
+                "followroute": "follow_route",
+                "startroute": "start_route",
+                "autopatrol": "auto_patrol",
+                "autoinspection": "auto_inspection",
+                "stoppatrol": "stop_patrol",
+                "patrolstop": "patrol_stop",
+                "stoproute": "stop_route",
+                "startbase": "start_base",
+                "stopbase": "stop_base",
+            }
+            return separator_free_aliases.get(normalized, normalized)
     return ""
 
 
 def command_params(command):
     params = command.get("params") or command.get("payload") or command.get("data") or {}
     return params if isinstance(params, dict) else {"value": params}
+
+
+def command_issued_at_epoch(command):
+    """Best-effort SaaS wall-clock correlation without inventing local time."""
+    if not isinstance(command, dict):
+        return None
+    for key in (
+        "createdAtEpoch",
+        "issuedAtEpoch",
+        "sentAtEpoch",
+        "timestamp",
+    ):
+        value = command.get(key)
+        try:
+            parsed = float(value)
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(parsed) and parsed > 0.0:
+            # Accept milliseconds from common Java/JavaScript APIs.
+            return parsed / 1000.0 if parsed > 100000000000.0 else parsed
+    for key in ("createdAt", "issuedAt", "sentAt"):
+        value = command.get(key)
+        if not isinstance(value, str) or not value.strip():
+            continue
+        text = value.strip()
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        try:
+            parsed = datetime.datetime.fromisoformat(text)
+        except ValueError:
+            continue
+        if parsed.tzinfo is None:
+            continue
+        return parsed.timestamp()
+    return None
 
 
 def param_first(params, keys):
@@ -1707,145 +1960,6 @@ def start_patrol_command(route_path, params, route_info=None):
         0.15,
         0.8,
     )
-    max_non_corner_yaw_rate = bounded_float(
-        params.get(
-            "maxNonCornerYawRate",
-            params.get("max_non_corner_yaw_rate", 0.60),
-        ),
-        0.60,
-        0.10,
-        0.70,
-    )
-    k_yaw = bounded_float(
-        params.get("kYaw", params.get("k_yaw", 1.20)),
-        1.20,
-        0.10,
-        1.20,
-    )
-    tracking_lookahead_distance = bounded_float(
-        params.get(
-            "trackingLookaheadDistance",
-            params.get(
-                "tracking_lookahead_distance",
-                params.get(
-                    "rejoinLookaheadDistance",
-                    params.get("rejoin_lookahead_distance", 0.50),
-                ),
-            ),
-        ),
-        0.50,
-        0.15,
-        0.80,
-    )
-    max_correction_angle_deg = bounded_float(
-        params.get(
-            "maxCorrectionAngleDeg",
-            params.get(
-                "max_correction_angle_deg",
-                params.get(
-                    "maxRejoinAngleDeg",
-                    params.get("max_rejoin_angle_deg", 12.0),
-                ),
-            ),
-        ),
-        12.0,
-        8.0,
-        18.0,
-    )
-    course_heading_window = bounded_float(
-        params.get(
-            "courseHeadingWindow",
-            params.get("course_heading_window", 0.80),
-        ),
-        0.80,
-        0.30,
-        1.20,
-    )
-    course_heading_min_distance = bounded_float(
-        params.get(
-            "courseHeadingMinDistance",
-            params.get("course_heading_min_distance", 0.12),
-        ),
-        0.12,
-        0.05,
-        0.20,
-    )
-    line_deadband = bounded_float(
-        params.get("lineDeadband", params.get("line_deadband", 0.030)),
-        0.030,
-        0.010,
-        0.050,
-    )
-    minimum_moving_speed = bounded_float(
-        params.get(
-            "minimumMovingSpeed",
-            params.get("minimum_moving_speed", 0.35),
-        ),
-        0.35,
-        0.30,
-        0.50,
-    )
-    min_track_yaw_rate = bounded_float(
-        params.get(
-            "minTrackYawRate",
-            params.get("min_track_yaw_rate", 0.20),
-        ),
-        0.20,
-        0.05,
-        0.25,
-    )
-    yaw_deadband = bounded_float(
-        params.get(
-            "yawDeadband",
-            params.get("yaw_deadband", 0.03),
-        ),
-        0.03,
-        0.01,
-        0.08,
-    )
-    heading_slow_angle_deg = bounded_float(
-        params.get(
-            "headingSlowAngleDeg",
-            params.get("heading_slow_angle_deg", 20.0),
-        ),
-        20.0,
-        10.0,
-        35.0,
-    )
-    heading_stop_angle_deg = max(
-        heading_slow_angle_deg + 10.0,
-        bounded_float(
-            params.get(
-                "headingStopAngleDeg",
-                params.get("heading_stop_angle_deg", 75.0),
-            ),
-            75.0,
-            45.0,
-            90.0,
-        ),
-    )
-    corner_angle_deg = bounded_float(
-        params.get("cornerAngleDeg", params.get("corner_angle_deg", 30.0)),
-        30.0,
-        20.0,
-        90.0,
-    )
-    corner_slowdown_distance = bounded_float(
-        params.get(
-            "cornerSlowdownDistance",
-            params.get("corner_slowdown_distance", 0.90),
-        ),
-        0.90,
-        0.30,
-        2.00,
-    )
-    corner_min_speed = bounded_float(
-        params.get("cornerMinSpeed", params.get("corner_min_speed", 0.35)),
-        0.35,
-        0.30,
-        0.50,
-    )
-    use_route_speed = bool_param(params, ("useRouteSpeed", "use_route_speed"), False)
     loop_mode = str(params.get("loop_mode", params.get("loopMode", "once")))
     if loop_mode not in ("once", "pingpong"):
         loop_mode = "once"
@@ -1974,11 +2088,6 @@ def start_patrol_command(route_path, params, route_info=None):
         if use_horizontal_frame
         else ""
     )
-    route_transform_param = ""
-    if relocalization.get("pcdRelocalization"):
-        route_transform_param = "-p route_transform_json:=%s " % shlex.quote(
-            str(effective_route_path) + ".relocalize.json"
-        )
     if route_info is not None:
         route_info["alignmentRoutePath"] = str(effective_route_path)
         route_info["followerRoutePath"] = str(follower_route_path)
@@ -1988,45 +2097,8 @@ def start_patrol_command(route_path, params, route_info=None):
     start_max_distance_arg = shlex.quote("%.3f" % start_max_distance)
     start_max_yaw_error_arg = shlex.quote("%.3f" % start_max_yaw_error)
     max_yaw_rate_arg = shlex.quote("%.3f" % max_yaw_rate)
-    max_non_corner_yaw_rate_arg = shlex.quote("%.3f" % max_non_corner_yaw_rate)
-    k_yaw_arg = shlex.quote("%.3f" % k_yaw)
-    tracking_lookahead_distance_arg = shlex.quote(
-        "%.3f" % tracking_lookahead_distance
-    )
-    max_correction_angle_deg_arg = shlex.quote(
-        "%.3f" % max_correction_angle_deg
-    )
-    course_heading_window_arg = shlex.quote(
-        "%.3f" % course_heading_window
-    )
-    course_heading_min_distance_arg = shlex.quote(
-        "%.3f" % course_heading_min_distance
-    )
-    line_deadband_arg = shlex.quote("%.3f" % line_deadband)
-    minimum_moving_speed_arg = shlex.quote(
-        "%.3f" % minimum_moving_speed
-    )
-    min_track_yaw_rate_arg = shlex.quote(
-        "%.3f" % min_track_yaw_rate
-    )
-    yaw_deadband_arg = shlex.quote("%.3f" % yaw_deadband)
-    heading_slow_angle_deg_arg = shlex.quote(
-        "%.3f" % heading_slow_angle_deg
-    )
-    heading_stop_angle_deg_arg = shlex.quote(
-        "%.3f" % heading_stop_angle_deg
-    )
-    corner_angle_deg_arg = shlex.quote("%.3f" % corner_angle_deg)
-    corner_slowdown_distance_arg = shlex.quote(
-        "%.3f" % corner_slowdown_distance
-    )
-    corner_min_speed_arg = shlex.quote("%.3f" % corner_min_speed)
-    use_route_speed_arg = "true" if use_route_speed else "false"
     use_body_yaw_alignment_arg = (
         "true" if use_body_yaw_alignment else "false"
-    )
-    use_horizontal_frame_arg = (
-        "true" if use_horizontal_frame else "false"
     )
     body_yaw_topic_arg = shlex.quote(body_yaw_topic)
     body_yaw_alignment_samples_arg = shlex.quote(
@@ -2423,7 +2495,7 @@ def start_patrol_command(route_path, params, route_info=None):
         )
     sdk_receiver_cmd = (
         "GO2_SDK_MAX_VY=0.020 "
-        "%s/build/go2_cmd_vel_bridge/go2_sdk2_udp_receiver %s 5005"
+        "%s/build/go2_cmd_vel_bridge/go2_sdk2_udp_receiver %s 5005 prepare-posture"
     ) % (shlex.quote(WS), sdk_if_arg)
     performance_monitor_cmd = (
         "nice -n 10 python3 -u %s --interval 1.0 "
@@ -3045,7 +3117,450 @@ def start_base_command():
     ) % WS
 
 
+class WarmRuntimeClient(object):
+    """One DDS participant for the lifetime of the SaaS command loop.
+
+    Creating and destroying an rclpy context for every command makes local
+    service discovery part of the operator-visible start delay.  This client
+    is created only after the telemetry worker has been spawned, remains
+    single-threaded with command dispatch, and never starts navigation itself.
+    """
+
+    def __init__(self, retry_interval=None):
+        self._rclpy = None
+        self._node = None
+        self._start_client = None
+        self._stop_client = None
+        self._StartPatrol = None
+        self._Trigger = None
+        self._owns_context = False
+        self._start_attempted = False
+        self._error = "RUNTIME_CLIENT_NOT_STARTED"
+        self._ready_at_epoch = None
+        self._attempt_count = 0
+        self._retry_interval = max(
+            0.25,
+            float(
+                retry_interval
+                if retry_interval is not None
+                else os.environ.get("GO2_RUNTIME_CLIENT_RETRY_INTERVAL", "5")
+            ),
+        )
+        self._next_start_attempt_monotonic = 0.0
+
+    def _initialize(self):
+        import rclpy
+        from go2_nav2_interfaces.srv import StartPatrol
+        from std_srvs.srv import Trigger
+
+        self._rclpy = rclpy
+        self._StartPatrol = StartPatrol
+        self._Trigger = Trigger
+        if not rclpy.ok():
+            rclpy.init(args=None)
+            self._owns_context = True
+        self._node = rclpy.create_node(
+            "go2_saas_warm_runtime_client_%s" % os.getpid()
+        )
+        self._start_client = self._node.create_client(
+            StartPatrol,
+            "/go2/patrol/start",
+        )
+        self._stop_client = self._node.create_client(
+            Trigger,
+            "/go2/patrol/stop",
+        )
+
+    def start(self, force_retry=False):
+        if self._node is not None:
+            return True
+        now = time.monotonic()
+        if (
+            self._start_attempted
+            and not force_retry
+            and now < self._next_start_attempt_monotonic
+        ):
+            return False
+        self._start_attempted = True
+        self._attempt_count += 1
+        try:
+            self._initialize()
+            self._ready_at_epoch = time.time()
+            self._next_start_attempt_monotonic = 0.0
+            self._error = ""
+            print(
+                "WARM_RUNTIME_CLIENT_READY attempt=%s" % self._attempt_count,
+                flush=True,
+            )
+            return True
+        except Exception as exc:  # noqa: BLE001
+            self._error = "RUNTIME_CLIENT_INIT_ERROR: %s" % exc
+            self._next_start_attempt_monotonic = now + self._retry_interval
+            print(self._error, file=sys.stderr, flush=True)
+            self.close()
+            return False
+
+    def maintain(self):
+        """Retry boot-time DDS setup between command polls, never in dispatch."""
+        if self._node is not None:
+            return True
+        return self.start()
+
+    def _mark_transport_broken(self, reason):
+        self._error = str(reason)
+        self._next_start_attempt_monotonic = (
+            time.monotonic() + self._retry_interval
+        )
+        self.close()
+
+    def diagnostics(self):
+        return {
+            "mode": "warm",
+            "ready": self._node is not None,
+            "readyAtEpoch": self._ready_at_epoch,
+            "error": self._error or None,
+            "attemptCount": self._attempt_count,
+            "retryIntervalSeconds": self._retry_interval,
+        }
+
+    def _base_result(self, service_name):
+        return {
+            "service": service_name,
+            "clientMode": "warm",
+            "warmClientReadyAtEpoch": self._ready_at_epoch,
+            "transportOk": False,
+            "success": False,
+            "message": "",
+            "payload": None,
+        }
+
+    def _call(self, service_name, client, request, timeout):
+        started = time.monotonic()
+        result = self._base_result(service_name)
+        try:
+            if self._node is None or self._rclpy is None:
+                result["message"] = self._error or "RUNTIME_CLIENT_NOT_READY"
+                return result
+            if not self._rclpy.ok():
+                result["message"] = "RUNTIME_CONTEXT_NOT_OK"
+                self._mark_transport_broken(result["message"])
+                return result
+            deadline = started + max(0.05, float(timeout))
+            if not client.service_is_ready():
+                remaining = max(0.0, deadline - time.monotonic())
+                if remaining <= 0.0 or not client.wait_for_service(
+                    timeout_sec=min(0.05, remaining)
+                ):
+                    result["message"] = "RUNTIME_SERVICE_UNAVAILABLE"
+                    return result
+            future = client.call_async(request)
+            remaining = max(0.0, deadline - time.monotonic())
+            if remaining > 0.0:
+                self._rclpy.spin_until_future_complete(
+                    self._node,
+                    future,
+                    timeout_sec=remaining,
+                )
+            if not future.done() or future.result() is None:
+                try:
+                    future.cancel()
+                except Exception:  # noqa: BLE001
+                    pass
+                result["message"] = "RUNTIME_SERVICE_TIMEOUT"
+                return result
+            response = future.result()
+            result["transportOk"] = True
+            result["success"] = bool(response.success)
+            result["message"] = str(response.message)
+            result["payload"] = parse_json_text(response.message)
+            return result
+        except Exception as exc:  # noqa: BLE001
+            result["message"] = "RUNTIME_SERVICE_ERROR: %s" % exc
+            self._mark_transport_broken(result["message"])
+            return result
+        finally:
+            result["elapsedMs"] = round(
+                (time.monotonic() - started) * 1000.0,
+                1,
+            )
+
+    def call_start(self, params, timeout=0.45):
+        request = self._StartPatrol.Request() if self._StartPatrol else None
+        if request is None:
+            result = self._base_result("/go2/patrol/start")
+            result["message"] = self._error or "RUNTIME_CLIENT_NOT_READY"
+            result["elapsedMs"] = 0.0
+            return result
+        request.expected_map_version = param_first(
+            params,
+            ("mapVersion", "map_version"),
+        )
+        request.expected_route_id = param_first(
+            params,
+            ("routeId", "route_id"),
+        )
+        return self._call(
+            "/go2/patrol/start",
+            self._start_client,
+            request,
+            timeout,
+        )
+
+    def call_trigger(self, service_name, timeout=1.0):
+        if service_name != "/go2/patrol/stop":
+            result = self._base_result(service_name)
+            result["message"] = "RUNTIME_SERVICE_NOT_PREWARMED"
+            result["elapsedMs"] = 0.0
+            return result
+        request = self._Trigger.Request() if self._Trigger else None
+        if request is None:
+            result = self._base_result(service_name)
+            result["message"] = self._error or "RUNTIME_CLIENT_NOT_READY"
+            result["elapsedMs"] = 0.0
+            return result
+        return self._call(
+            service_name,
+            self._stop_client,
+            request,
+            timeout,
+        )
+
+    def close(self):
+        node = self._node
+        self._node = None
+        self._start_client = None
+        self._stop_client = None
+        if node is not None:
+            try:
+                node.destroy_node()
+            except Exception:  # noqa: BLE001
+                pass
+        if self._owns_context and self._rclpy is not None:
+            try:
+                if self._rclpy.ok():
+                    self._rclpy.shutdown()
+            except Exception:  # noqa: BLE001
+                pass
+        self._owns_context = False
+        self._rclpy = None
+        self._StartPatrol = None
+        self._Trigger = None
+        self._ready_at_epoch = None
+
+
+def _set_warm_runtime_client(client):
+    global _WARM_RUNTIME_CLIENT
+    _WARM_RUNTIME_CLIENT = client
+
+
+def call_runtime_trigger(service_name, timeout=1.5):
+    """Call the already-warm runtime; never launch navigation from a command."""
+    if _WARM_RUNTIME_CLIENT is not None:
+        return _WARM_RUNTIME_CLIENT.call_trigger(service_name, timeout=timeout)
+    started = time.monotonic()
+    result = {
+        "service": service_name,
+        "clientMode": "one-shot-fallback",
+        "transportOk": False,
+        "success": False,
+        "message": "",
+        "payload": None,
+    }
+    node = None
+    initialized = False
+    try:
+        import rclpy
+        from std_srvs.srv import Trigger
+
+        rclpy.init(args=None)
+        initialized = True
+        node = rclpy.create_node("go2_saas_runtime_client")
+        client = node.create_client(Trigger, service_name)
+        wait_seconds = min(0.5, max(0.05, float(timeout) * 0.4))
+        if not client.wait_for_service(timeout_sec=wait_seconds):
+            result["message"] = "RUNTIME_SERVICE_UNAVAILABLE"
+            return result
+        future = client.call_async(Trigger.Request())
+        remaining = max(0.05, float(timeout) - (time.monotonic() - started))
+        rclpy.spin_until_future_complete(node, future, timeout_sec=remaining)
+        if not future.done() or future.result() is None:
+            result["message"] = "RUNTIME_SERVICE_TIMEOUT"
+            return result
+        response = future.result()
+        result["transportOk"] = True
+        result["success"] = bool(response.success)
+        result["message"] = str(response.message)
+        result["payload"] = parse_json_text(response.message)
+        return result
+    except Exception as exc:  # noqa: BLE001
+        result["message"] = "RUNTIME_SERVICE_ERROR: %s" % exc
+        return result
+    finally:
+        result["elapsedMs"] = round((time.monotonic() - started) * 1000.0, 1)
+        if node is not None:
+            try:
+                node.destroy_node()
+            except Exception:  # noqa: BLE001
+                pass
+        if initialized:
+            try:
+                rclpy.shutdown()
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def call_runtime_start(params, timeout=0.75):
+    """Atomically bind a start request to the selected map and route."""
+    if _WARM_RUNTIME_CLIENT is not None:
+        return _WARM_RUNTIME_CLIENT.call_start(params, timeout=timeout)
+    started = time.monotonic()
+    result = {
+        "service": "/go2/patrol/start",
+        "clientMode": "one-shot-fallback",
+        "transportOk": False,
+        "success": False,
+        "message": "",
+        "payload": None,
+    }
+    node = None
+    initialized = False
+    try:
+        import rclpy
+        from go2_nav2_interfaces.srv import StartPatrol
+
+        rclpy.init(args=None)
+        initialized = True
+        node = rclpy.create_node("go2_saas_runtime_start_client")
+        client = node.create_client(StartPatrol, "/go2/patrol/start")
+        wait_seconds = min(0.20, max(0.05, float(timeout) * 0.3))
+        if not client.wait_for_service(timeout_sec=wait_seconds):
+            result["message"] = "RUNTIME_SERVICE_UNAVAILABLE"
+            return result
+        request = StartPatrol.Request()
+        request.expected_map_version = param_first(
+            params, ("mapVersion", "map_version")
+        )
+        request.expected_route_id = param_first(
+            params, ("routeId", "route_id")
+        )
+        future = client.call_async(request)
+        remaining = max(0.05, float(timeout) - (time.monotonic() - started))
+        rclpy.spin_until_future_complete(node, future, timeout_sec=remaining)
+        if not future.done() or future.result() is None:
+            result["message"] = "RUNTIME_SERVICE_TIMEOUT"
+            return result
+        response = future.result()
+        result["transportOk"] = True
+        result["success"] = bool(response.success)
+        result["message"] = str(response.message)
+        result["payload"] = parse_json_text(response.message)
+        return result
+    except Exception as exc:  # noqa: BLE001
+        result["message"] = "RUNTIME_SERVICE_ERROR: %s" % exc
+        return result
+    finally:
+        result["elapsedMs"] = round(
+            (time.monotonic() - started) * 1000.0,
+            1,
+        )
+        if node is not None:
+            try:
+                node.destroy_node()
+            except Exception:  # noqa: BLE001
+                pass
+        if initialized:
+            try:
+                rclpy.shutdown()
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def versioned_runtime_request_detail(params, service_result=None, dry_run=False):
+    requested_map = param_first(params, ("mapVersion", "map_version"))
+    requested_route = param_first(params, ("routeId", "route_id"))
+    legacy_selector = param_first(
+        params,
+        ("fileName", "file_name", "routeFile", "route_file", "route", "csv"),
+    )
+    return {
+        "mode": "active_versioned_map",
+        "contract": "go2.patrol_response.v1",
+        "requestedMapVersion": requested_map,
+        "requestedRouteId": requested_route,
+        "legacyRouteSelectorIgnored": legacy_selector,
+        "policy": (
+            "the activated immutable map owns the route, speed, localization, "
+            "controller and collision profiles"
+        ),
+        "dryRun": bool(dry_run),
+        "serviceResult": service_result,
+    }
+
+
+def _runtime_response_matches_request(params, service_result):
+    payload = service_result.get("payload") or {}
+    expected_map = param_first(params, ("mapVersion", "map_version"))
+    expected_route = param_first(params, ("routeId", "route_id"))
+    if expected_map and payload.get("mapVersion") != expected_map:
+        return False, "REQUESTED_MAP_VERSION_IS_NOT_ACTIVE"
+    if expected_route and payload.get("routeId") != expected_route:
+        return False, "REQUESTED_ROUTE_IS_NOT_ACTIVE"
+    return True, "OK"
+
+
 def run_start_patrol(params, execute_safe=False):
+    try:
+        mode = localization_mode_from_params(params)
+    except Exception as exc:  # noqa: BLE001
+        return "rejected", str(exc), {"action": "start_patrol", "params": params}
+    if mode == "map":
+        detail = {
+            "action": "start_patrol",
+            "params": params,
+            "runtime": versioned_runtime_request_detail(
+                params, dry_run=not execute_safe
+            ),
+        }
+        if not execute_safe:
+            return "success", "versioned-map start_patrol dry-run accepted", detail
+        # Leave headroom inside the 500 ms robot-side acknowledgement gate.
+        service_result = call_runtime_start(params, timeout=0.45)
+        detail["runtime"] = versioned_runtime_request_detail(
+            params, service_result=service_result
+        )
+        if not service_result.get("transportOk"):
+            return "failed", service_result.get("message") or "runtime unavailable", detail
+        matches, mismatch = _runtime_response_matches_request(params, service_result)
+        if not matches:
+            # The typed runtime service rejects identity mismatches before it
+            # creates a goal. Do not let a stale cloud command stop a valid
+            # patrol. A success response with the wrong identity is instead
+            # a service-contract violation and is stopped defensively.
+            if service_result.get("success"):
+                detail["runtime"]["identityMismatchEmergencyStop"] = (
+                    call_runtime_trigger("/go2/patrol/stop", timeout=1.0)
+                )
+            return "rejected", mismatch, detail
+        status = "success" if service_result.get("success") else "rejected"
+        payload = service_result.get("payload") or {}
+        message = (
+            payload.get("operatorMessage")
+            or payload.get("reason")
+            or service_result.get("message")
+            or "runtime response"
+        )
+        return status, message, detail
+
+    if not legacy_patrol_enabled():
+        return (
+            "rejected",
+            "LEGACY_PATROL_DISABLED: activate a release map and use localizationMode=map",
+            {
+                "action": "start_patrol",
+                "params": params,
+                "legacyMode": mode,
+            },
+        )
     try:
         route_path, route_info = prepare_route_csv(params, dry_run=not execute_safe)
     except Exception as exc:  # noqa: BLE001
@@ -3112,7 +3627,25 @@ def run_start_patrol(params, execute_safe=False):
 
 def run_stop_patrol(params, execute_safe=False):
     if not execute_safe:
-        return "success", "stop_patrol dry-run accepted", {"action": "stop_patrol", "params": params, "dryRun": True}
+        return "success", "versioned-map stop_patrol dry-run accepted", {"action": "stop_patrol", "params": params, "dryRun": True}
+    if localization_mode_from_params(params) == "map":
+        service_result = call_runtime_trigger("/go2/patrol/stop", timeout=1.5)
+        detail = {
+            "action": "stop_patrol",
+            "params": params,
+            "runtime": service_result,
+        }
+        if not service_result.get("transportOk"):
+            return "failed", service_result.get("message") or "runtime unavailable", detail
+        status = "success" if service_result.get("success") else "failed"
+        payload = service_result.get("payload") or {}
+        return status, (
+            payload.get("operatorMessage")
+            or payload.get("reason")
+            or service_result.get("message")
+        ), detail
+    if not legacy_patrol_enabled():
+        return "rejected", "LEGACY_PATROL_DISABLED", {"action": "stop_patrol", "params": params}
     out, err, rc = shell_out(
         ["bash", "-lc", stop_patrol_command()],
         timeout=120,
@@ -3234,39 +3767,438 @@ def load_seen_commands(path):
         return set()
     try:
         data = json.loads(Path(path).read_text())
-        return set(str(item) for item in data)
+        if isinstance(data, list):
+            return set(str(item) for item in data)
+        if (
+            isinstance(data, dict)
+            and data.get("schema") == COMMAND_LEDGER_SCHEMA
+            and isinstance(data.get("entries"), list)
+        ):
+            return set(
+                str(entry.get("commandId"))
+                for entry in data["entries"]
+                if isinstance(entry, dict) and entry.get("commandId") is not None
+            )
+        return set()
     except Exception:  # noqa: BLE001
         return set()
 
 
+def atomic_write_json(path, payload):
+    """Durably replace one JSON file without following a target symlink."""
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.is_symlink():
+        raise RuntimeError("refusing symlink JSON target: %s" % target)
+    temporary = target.parent / (
+        ".%s.tmp.%s.%s" % (target.name, os.getpid(), uuid.uuid4().hex)
+    )
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    if hasattr(os, "O_NOFOLLOW"):
+        flags |= os.O_NOFOLLOW
+    fd = os.open(str(temporary), flags, 0o600)
+    stream = None
+    try:
+        stream = os.fdopen(fd, "w")
+        fd = -1
+        json.dump(payload, stream, ensure_ascii=False, indent=2, sort_keys=True)
+        stream.write("\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+        stream.close()
+        stream = None
+        os.replace(str(temporary), str(target))
+        directory_flags = os.O_RDONLY
+        if hasattr(os, "O_DIRECTORY"):
+            directory_flags |= os.O_DIRECTORY
+        directory_fd = os.open(str(target.parent), directory_flags)
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+    finally:
+        if stream is not None:
+            stream.close()
+        elif fd >= 0:
+            os.close(fd)
+        try:
+            temporary.unlink()
+        except FileNotFoundError:
+            pass
+
+
 def save_seen_commands(path, seen):
     if not path:
-        return
+        return True
     try:
-        Path(path).write_text(json.dumps(sorted(seen), ensure_ascii=False, indent=2))
+        atomic_write_json(path, sorted(seen))
+        return True
     except Exception as exc:  # noqa: BLE001
         print("SEEN_SAVE_ERROR", repr(exc), file=sys.stderr)
+        return False
 
 
-def handle_commands(args, commands, seen=None):
+class CommandExecutionLedger(object):
+    """Crash-safe exactly-once guard for cloud commands.
+
+    A command is durably claimed before local dispatch.  If power is lost
+    while it is executing, the next process reports an unknown interrupted
+    outcome and never executes it a second time.  Completed but unreported
+    outcomes are re-posted without re-dispatching the robot action.
+    """
+
+    def __init__(self, path, max_entries=COMMAND_LEDGER_MAX_ENTRIES):
+        self.path = Path(path) if path else None
+        self.max_entries = max(32, int(max_entries))
+        self.entries = {}
+        self.load_error = ""
+        self._lock_fd = None
+        self._load()
+
+    @property
+    def healthy(self):
+        return (
+            self.path is not None
+            and not self.load_error
+            and self._lock_fd is not None
+        )
+
+    def _load(self):
+        if self.path is None:
+            self.load_error = "COMMAND_LEDGER_PATH_REQUIRED"
+            return
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            lock_path = Path(str(self.path) + ".lock")
+            if lock_path.is_symlink():
+                raise RuntimeError("refusing symlink command ledger lock")
+            flags = os.O_RDWR | os.O_CREAT
+            if hasattr(os, "O_NOFOLLOW"):
+                flags |= os.O_NOFOLLOW
+            self._lock_fd = os.open(str(lock_path), flags, 0o600)
+            fcntl.flock(
+                self._lock_fd,
+                fcntl.LOCK_EX | fcntl.LOCK_NB,
+            )
+        except Exception as exc:  # noqa: BLE001
+            if self._lock_fd is not None:
+                os.close(self._lock_fd)
+                self._lock_fd = None
+            self.load_error = "COMMAND_LEDGER_LOCK_ERROR: %s" % exc
+            print(self.load_error, file=sys.stderr, flush=True)
+            return
+        if not self.path.exists():
+            return
+        try:
+            data = json.loads(self.path.read_text())
+            if isinstance(data, list):
+                # Migrate the deployed list of reported command IDs without
+                # reopening any historical action for execution.
+                for item in data:
+                    cmd_id = str(item)
+                    self.entries[cmd_id] = {
+                        "commandId": cmd_id,
+                        "state": "reported",
+                        "legacy": True,
+                    }
+                return
+            if not isinstance(data, dict) or data.get("schema") != COMMAND_LEDGER_SCHEMA:
+                raise ValueError("unsupported command ledger schema")
+            raw_entries = data.get("entries")
+            if not isinstance(raw_entries, list):
+                raise ValueError("command ledger entries must be a list")
+            for entry in raw_entries:
+                if not isinstance(entry, dict):
+                    raise ValueError("command ledger entry must be an object")
+                cmd_id = str(entry.get("commandId") or "").strip()
+                if not cmd_id or entry.get("state") not in (
+                    "claimed",
+                    "completed",
+                    "reported",
+                ):
+                    raise ValueError("invalid command ledger entry")
+                self.entries[cmd_id] = dict(entry)
+        except Exception as exc:  # noqa: BLE001
+            self.load_error = "COMMAND_LEDGER_LOAD_ERROR: %s" % exc
+            print(self.load_error, file=sys.stderr, flush=True)
+
+    def close(self):
+        if self._lock_fd is None:
+            return
+        try:
+            fcntl.flock(self._lock_fd, fcntl.LOCK_UN)
+        finally:
+            os.close(self._lock_fd)
+            self._lock_fd = None
+
+    def _payload(self):
+        return {
+            "schema": COMMAND_LEDGER_SCHEMA,
+            "updatedAt": now_text(),
+            "entries": list(self.entries.values()),
+        }
+
+    def _prune(self):
+        overflow = len(self.entries) - self.max_entries
+        if overflow <= 0:
+            return
+        removable = [
+            cmd_id
+            for cmd_id, entry in self.entries.items()
+            if entry.get("state") == "reported"
+        ]
+        for cmd_id in removable[:overflow]:
+            self.entries.pop(cmd_id, None)
+        if len(self.entries) > self.max_entries:
+            raise RuntimeError("COMMAND_LEDGER_HAS_TOO_MANY_PENDING_ENTRIES")
+
+    def _persist(self):
+        if not self.healthy:
+            raise RuntimeError(self.load_error or "COMMAND_LEDGER_UNAVAILABLE")
+        self._prune()
+        atomic_write_json(self.path, self._payload())
+
+    def lookup(self, cmd_id, fingerprint):
+        entry = self.entries.get(str(cmd_id))
+        if entry is None:
+            return None, ""
+        recorded = str(entry.get("fingerprint") or "")
+        if recorded and recorded != str(fingerprint):
+            return entry, "COMMAND_ID_PAYLOAD_MISMATCH"
+        return entry, ""
+
+    def claim(self, cmd_id, action, fingerprint):
+        if not self.healthy:
+            return False, self.load_error or "COMMAND_LEDGER_UNAVAILABLE"
+        cmd_id = str(cmd_id)
+        if cmd_id in self.entries:
+            return False, "COMMAND_ALREADY_CLAIMED"
+        entry = {
+            "commandId": cmd_id,
+            "fingerprint": str(fingerprint),
+            "action": str(action or ""),
+            "state": "claimed",
+            "claimedAt": now_text(),
+        }
+        self.entries[cmd_id] = entry
+        try:
+            self._persist()
+        except Exception as exc:  # noqa: BLE001
+            self.entries.pop(cmd_id, None)
+            return False, "COMMAND_LEDGER_CLAIM_ERROR: %s" % exc
+        return True, ""
+
+    def complete(self, cmd_id, status, message, detail):
+        entry = self.entries.get(str(cmd_id))
+        if entry is None:
+            return False, "COMMAND_LEDGER_ENTRY_MISSING"
+        entry.update(
+            {
+                "state": "completed",
+                "completedAt": now_text(),
+                "status": str(status),
+                "message": str(message),
+                "detail": detail,
+            }
+        )
+        try:
+            self._persist()
+        except Exception as exc:  # noqa: BLE001
+            return False, "COMMAND_LEDGER_COMPLETE_ERROR: %s" % exc
+        return True, ""
+
+    def mark_reported(self, cmd_id):
+        entry = self.entries.get(str(cmd_id))
+        if entry is None:
+            return False
+        entry["state"] = "reported"
+        entry["reportedAt"] = now_text()
+        try:
+            self._persist()
+            return True
+        except Exception as exc:  # noqa: BLE001
+            print(
+                "COMMAND_LEDGER_REPORT_ERROR",
+                repr(exc),
+                file=sys.stderr,
+                flush=True,
+            )
+            return False
+
+
+def handle_commands(
+    args,
+    commands,
+    seen=None,
+    received_at_epoch=None,
+    ledger=None,
+):
     if not isinstance(commands, list):
         return 0
     seen = seen if seen is not None else set()
+    received_at_epoch = (
+        float(received_at_epoch)
+        if received_at_epoch is not None
+        else time.time()
+    )
     rc = 0
     for index, command in enumerate(commands):
         if not isinstance(command, dict):
             rc |= post_command_result(args, "invalid-%d" % index, "rejected", "command is not an object", {"raw": command})
             continue
-        cmd_id = command_id(command, index)
-        if cmd_id in seen:
-            print("COMMAND_SKIP_SEEN", cmd_id)
-            continue
         action = command_action(command)
         params = command_params(command)
+        explicit_id = explicit_command_id(command)
+        fingerprint = command_fingerprint(command)
+        cmd_id = command_id(command, index)
+
+        if ledger is not None:
+            entry, lookup_error = ledger.lookup(cmd_id, fingerprint)
+            if lookup_error:
+                rc |= post_command_result(
+                    args,
+                    cmd_id,
+                    "rejected",
+                    lookup_error,
+                    {
+                        "action": action,
+                        "commandFingerprint": fingerprint,
+                        "recordedFingerprint": entry.get("fingerprint"),
+                    },
+                )
+                continue
+            if entry is not None:
+                state = entry.get("state")
+                if state == "reported":
+                    print("COMMAND_SKIP_REPORTED", cmd_id)
+                    continue
+                if state == "claimed":
+                    interrupted_detail = {
+                        "action": entry.get("action") or action,
+                        "commandFingerprint": fingerprint,
+                        "ledgerRecovery": True,
+                        "operatorAction": (
+                            "verify physical/runtime state before issuing a new command"
+                        ),
+                    }
+                    ledger.complete(
+                        cmd_id,
+                        "failed",
+                        "COMMAND_EXECUTION_INTERRUPTED_OUTCOME_UNKNOWN",
+                        interrupted_detail,
+                    )
+                    entry = ledger.entries[cmd_id]
+                result_rc = post_command_result(
+                    args,
+                    cmd_id,
+                    entry.get("status") or "failed",
+                    entry.get("message")
+                    or "COMMAND_EXECUTION_INTERRUPTED_OUTCOME_UNKNOWN",
+                    entry.get("detail") or {"action": entry.get("action")},
+                )
+                rc |= result_rc
+                if result_rc == 0:
+                    ledger.mark_reported(cmd_id)
+                continue
+
+            claimed, claim_error = ledger.claim(cmd_id, action, fingerprint)
+            if not claimed:
+                rc |= post_command_result(
+                    args,
+                    cmd_id,
+                    "rejected",
+                    claim_error,
+                    {
+                        "action": action,
+                        "commandFingerprint": fingerprint,
+                        "safetyPolicy": "no local dispatch without a durable claim",
+                    },
+                )
+                continue
+
+            if explicit_id is None and action in STATE_CHANGING_COMMANDS:
+                status = "rejected"
+                message = "COMMAND_ID_REQUIRED_FOR_STATE_CHANGE"
+                detail = {
+                    "action": action,
+                    "params": params,
+                    "commandFingerprint": fingerprint,
+                    "safetyPolicy": "state-changing commands require a stable platform ID",
+                }
+                ledger.complete(cmd_id, status, message, detail)
+                result_rc = post_command_result(
+                    args,
+                    cmd_id,
+                    status,
+                    message,
+                    detail,
+                )
+                rc |= result_rc
+                if result_rc == 0:
+                    ledger.mark_reported(cmd_id)
+                continue
+        elif cmd_id in seen:
+            print("COMMAND_SKIP_SEEN", cmd_id)
+            continue
+
+        dispatch_started = time.monotonic()
+        dispatch_started_epoch = time.time()
         status, message, detail = run_safe_command(action, params, execute_safe=args.execute_safe)
+        dispatch_completed_epoch = time.time()
+        dispatch_elapsed_ms = int(
+            max(0.0, time.monotonic() - dispatch_started) * 1000
+        )
+        issued_at_epoch = command_issued_at_epoch(command)
+        if isinstance(detail, dict):
+            detail = dict(detail)
+        else:
+            detail = {"commandDetail": detail}
+        detail["timing"] = {
+            "schema": "go2.command_timing.v1",
+            "platformIssuedAtEpoch": issued_at_epoch,
+            "receivedAtEpoch": received_at_epoch,
+            "dispatchStartedAtEpoch": dispatch_started_epoch,
+            "dispatchCompletedAtEpoch": dispatch_completed_epoch,
+            "platformToRobotReceiveMs": (
+                round((received_at_epoch - issued_at_epoch) * 1000.0, 1)
+                if issued_at_epoch is not None
+                else None
+            ),
+            "queueDelayMs": round(
+                max(0.0, dispatch_started_epoch - received_at_epoch) * 1000.0,
+                1,
+            ),
+            "dispatchElapsedMs": dispatch_elapsed_ms,
+            "clockBasis": "wall_clock_requires_ntp_for_cross_host_durations",
+        }
         print("COMMAND", cmd_id, action or "<missing>", status, message)
-        rc |= post_command_result(args, cmd_id, status, message, detail)
-        if rc == 0:
+        if ledger is not None:
+            persisted, persist_error = ledger.complete(
+                cmd_id,
+                status,
+                message,
+                detail,
+            )
+            if not persisted:
+                detail["ledgerPersistError"] = persist_error
+                print(persist_error, file=sys.stderr, flush=True)
+        result_rc = post_command_result(
+            args,
+            cmd_id,
+            status,
+            message,
+            detail,
+        )
+        rc |= result_rc
+        if ledger is not None:
+            if result_rc == 0:
+                ledger.mark_reported(cmd_id)
+            continue
+        # Whether this command was reported successfully must not depend on
+        # an earlier command in the same poll cycle.  Otherwise one failed
+        # result post causes later successful commands to remain unseen and
+        # they may be executed again during the next poll.
+        if result_rc == 0:
             seen.add(cmd_id)
     return rc
 
@@ -3330,35 +4262,121 @@ def cmd_command_result(args):
     return rc
 
 
-def cmd_command_poll_once(args, seen=None):
-    rc, _, _, data = post_json_capture(args.heartbeat_endpoint, heartbeat_payload(args), dry_run=False, timeout=args.post_timeout)
+def cmd_command_poll_once(
+    args,
+    seen=None,
+    heartbeat=None,
+    poll_state=None,
+    ledger=None,
+):
+    request_payload = heartbeat if heartbeat is not None else heartbeat_payload(args)
+    rc, _, _, data = post_json_capture(
+        args.heartbeat_endpoint,
+        request_payload,
+        dry_run=False,
+        timeout=args.post_timeout,
+    )
+    if poll_state is not None:
+        poll_state["transportOk"] = rc == 0
+        poll_state["receivedAtEpoch"] = time.time()
     if rc != 0:
         return rc
     commands = data.get("commands", []) if isinstance(data, dict) else []
     print("COMMANDS_COUNT", len(commands) if isinstance(commands, list) else 0)
-    return handle_commands(args, commands, seen=seen)
+    owned_ledger = None
+    if ledger is None and bool(getattr(args, "execute_safe", False)):
+        owned_ledger = CommandExecutionLedger(
+            getattr(args, "seen_file", None)
+        )
+        ledger = owned_ledger
+    try:
+        return handle_commands(
+            args,
+            commands,
+            seen=seen,
+            received_at_epoch=(poll_state or {}).get("receivedAtEpoch"),
+            ledger=ledger,
+        )
+    finally:
+        if owned_ledger is not None:
+            owned_ledger.close()
 
 
 def cmd_command_loop(args):
     cycle = 0
     rc = 0
-    seen = load_seen_commands(args.seen_file)
-    while args.cycles <= 0 or cycle < args.cycles:
-        if args.run_file and not Path(args.run_file).exists():
-            print("COMMAND_LOOP_STOP_FILE_MISSING %s" % args.run_file, flush=True)
-            break
-        if not loop_wall_time_ready("COMMAND_LOOP", sleep_sec=args.interval):
-            continue
-        rc |= cmd_command_poll_once(args, seen=seen)
-        save_seen_commands(args.seen_file, seen)
-        drain_jobs = int(getattr(args, "drain_outbox_jobs", 0) or 0)
-        if drain_jobs > 0:
-            drain_outbox_once(max_jobs=drain_jobs)
-        cycle += 1
-        if args.cycles > 0 and cycle >= args.cycles:
-            break
-        time.sleep(args.interval)
-    return rc
+    ledger = CommandExecutionLedger(args.seen_file)
+    seen = set() if ledger.healthy else load_seen_commands(args.seen_file)
+    interval = max(0.1, float(args.interval))
+    max_backoff = max(interval, float(args.max_backoff))
+    telemetry_cache = CommandTelemetryCache(
+        args,
+        refresh_interval=args.telemetry_refresh_interval,
+    )
+    runtime_client = WarmRuntimeClient()
+    consecutive_failures = 0
+    try:
+        # Spawn telemetry first.  The worker must never inherit the command
+        # process's long-lived DDS participant, even on a platform whose
+        # multiprocessing default is fork.
+        telemetry_cache.start()
+        runtime_client.start()
+        _set_warm_runtime_client(runtime_client)
+        while args.cycles <= 0 or cycle < args.cycles:
+            if args.run_file and not Path(args.run_file).exists():
+                print("COMMAND_LOOP_STOP_FILE_MISSING %s" % args.run_file, flush=True)
+                break
+            if not loop_wall_time_ready(
+                "COMMAND_LOOP",
+                sleep_sec=max(1.0, interval),
+            ):
+                continue
+            poll_started = time.monotonic()
+            poll_state = {}
+            poll_rc = cmd_command_poll_once(
+                args,
+                seen=seen,
+                heartbeat=telemetry_cache.payload_for_poll(cycle + 1),
+                poll_state=poll_state,
+                ledger=ledger,
+            )
+            rc |= poll_rc
+            if poll_state.get("transportOk"):
+                consecutive_failures = 0
+            else:
+                consecutive_failures += 1
+            drain_jobs = int(getattr(args, "drain_outbox_jobs", 0) or 0)
+            if drain_jobs > 0:
+                drain_outbox_once(max_jobs=drain_jobs)
+            runtime_client.maintain()
+            cycle += 1
+            if args.cycles > 0 and cycle >= args.cycles:
+                break
+            target_period = command_poll_delay(
+                interval,
+                consecutive_failures,
+                max_backoff,
+            )
+            elapsed = time.monotonic() - poll_started
+            sleep_sec = max(0.0, target_period - elapsed)
+            print(
+                "COMMAND_POLL_TIMING cycle=%s elapsed_ms=%s next_ms=%s failures=%s"
+                % (
+                    cycle,
+                    int(elapsed * 1000),
+                    int(sleep_sec * 1000),
+                    consecutive_failures,
+                ),
+                flush=True,
+            )
+            if sleep_sec > 0:
+                time.sleep(sleep_sec)
+        return rc
+    finally:
+        _set_warm_runtime_client(None)
+        runtime_client.close()
+        telemetry_cache.close()
+        ledger.close()
 
 
 def cmd_video_segment(args):
@@ -3561,7 +4579,19 @@ def build_parser():
 
     command_loop = sub.add_parser("command-loop")
     add_command_poll_args(command_loop)
-    command_loop.add_argument("--interval", type=float, default=5.0)
+    command_loop.add_argument("--interval", type=float, default=0.25)
+    command_loop.add_argument(
+        "--telemetry-refresh-interval",
+        type=float,
+        default=5.0,
+        help="seconds between heavy ROS/process/network telemetry snapshots",
+    )
+    command_loop.add_argument(
+        "--max-backoff",
+        type=float,
+        default=10.0,
+        help="maximum command-poll interval after network failures",
+    )
     command_loop.add_argument("--cycles", type=int, default=0, help="0 means run forever")
     command_loop.add_argument("--run-file", default="")
     command_loop.add_argument("--drain-outbox-jobs", type=int, default=0)
@@ -3577,8 +4607,8 @@ def build_parser():
     )
     patrol_start.add_argument(
         "--localization-mode",
-        choices=("manual_anchor", "pcd"),
-        default="manual_anchor",
+        choices=("map", "manual_anchor", "pcd"),
+        default="map",
     )
     patrol_start.set_defaults(func=cmd_patrol_start_cli)
 

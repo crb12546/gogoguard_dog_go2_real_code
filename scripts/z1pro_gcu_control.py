@@ -37,6 +37,10 @@ def s16_scaled_rate(value: float) -> int:
     return max(-1500, min(1500, scaled))
 
 
+def normalized_coordinate(value: float) -> int:
+    return max(0, min(10000, int(round(value * 10000.0))))
+
+
 def build_packet(command: int, params: bytes = b"", roll: int = 0, pitch: int = 0, yaw: int = 0,
                  control_valid: bool = False, request_subframe: int = 0x01) -> bytes:
     main = bytearray(32)
@@ -144,16 +148,44 @@ def command_packet(args: argparse.Namespace) -> bytes:
         return build_packet(0x24, b"\x01")
     if args.command == "zoom-set":
         zoom = int(round(args.zoom * 10.0))
-        zoom = max(10, min(600, zoom))
+        # Z-1Pro is a fixed-focus 6x digital-zoom camera. Other GCU models use
+        # the same protocol but have different maxima; this helper is bound to
+        # the commissioned Z-1Pro and must not expose their 60x range.
+        zoom = max(10, min(60, zoom))
         return build_packet(0x25, b"\x01" + struct.pack("<h", -zoom))
+    if args.command == "track-start":
+        box = struct.pack(
+            "<HHHH",
+            normalized_coordinate(args.x0),
+            normalized_coordinate(args.y0),
+            normalized_coordinate(args.x1),
+            normalized_coordinate(args.y1),
+        )
+        return build_packet(0x17, b"\x01\x01" + box)
     if args.command == "track-exit":
-        return build_packet(0x17, b"\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00")
+        return build_packet(0x17, b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00")
+    if args.command == "point-move":
+        point = struct.pack(
+            "<HH", normalized_coordinate(args.x), normalized_coordinate(args.y)
+        )
+        return build_packet(0x1A, b"\x01" + point)
+    if args.command == "osd-coordinate":
+        return build_packet(0x06, bytes([1 if args.enabled else 0]))
+    if args.command == "image-auto-flip":
+        # The vendor protocol uses 0=enabled, 1=disabled for this command.
+        return build_packet(0x07, bytes([0 if args.enabled else 1]))
+    if args.command == "timezone":
+        return build_packet(0x08, struct.pack("<b", args.timezone))
+    if args.command == "osd":
+        return build_packet(0x73, bytes([1 if args.enabled else 0]))
+    if args.command == "target-detection":
+        return build_packet(0x75, bytes([1 if args.enabled else 0]))
     raise ValueError(args.command)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Z-1Pro/Xianfei GCU private protocol client")
-    parser.add_argument("command", choices=["probe", "home", "angle", "euler", "rate", "photo", "record-toggle", "focus", "zoom-in", "zoom-out", "zoom-stop", "zoom-set", "track-exit"])
+    parser.add_argument("command", choices=["probe", "home", "angle", "euler", "rate", "photo", "record-toggle", "focus", "zoom-in", "zoom-out", "zoom-stop", "zoom-set", "track-start", "track-exit", "point-move", "osd-coordinate", "image-auto-flip", "timezone", "osd", "target-detection"])
     parser.add_argument("--host", default="192.168.144.108")
     parser.add_argument("--port", type=int, default=2332)
     parser.add_argument("--timeout", type=float, default=1.5)
@@ -163,6 +195,14 @@ def main() -> int:
     parser.add_argument("--pitch", type=float, default=0.0)
     parser.add_argument("--yaw", type=float, default=0.0)
     parser.add_argument("--zoom", type=float, default=1.0)
+    parser.add_argument("--x", type=float, default=0.5)
+    parser.add_argument("--y", type=float, default=0.5)
+    parser.add_argument("--x0", type=float, default=0.4)
+    parser.add_argument("--y0", type=float, default=0.4)
+    parser.add_argument("--x1", type=float, default=0.6)
+    parser.add_argument("--y1", type=float, default=0.6)
+    parser.add_argument("--timezone", type=int, default=8)
+    parser.add_argument("--enabled", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--print-hex", action="store_true")
     args = parser.parse_args()
 
