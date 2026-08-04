@@ -4,6 +4,7 @@ After=default.target
 
 [Service]
 Type=simple
+EnvironmentFile=-%h/.config/go2_runtime.env
 ExecStart=/home/unitree/go2_fastlio_ws/scripts/base_bringup.sh
 ExecStop=/home/unitree/go2_fastlio_ws/scripts/base_stop.sh
 Restart=on-failure
