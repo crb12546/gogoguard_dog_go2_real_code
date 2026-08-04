@@ -244,7 +244,8 @@ class Nav2RuntimeContractTest(unittest.TestCase):
         self.assertIn('event_log.Write("watchdog_stop"', self.sdk_receiver)
         self.assertIn('"move_failed"', self.sdk_receiver)
         self.assertIn('"invalid_packet_stop"', self.sdk_receiver)
-        self.assertIn("if (stop_ret != 0) g_running = 0", self.sdk_receiver)
+        self.assertIn("receiver_exit_code = 12", self.sdk_receiver)
+        self.assertIn("return receiver_exit_code", self.sdk_receiver)
         self.assertIn('"startup_stop"', self.sdk_receiver)
         self.assertIn('"shutdown_stop"', self.sdk_receiver)
 

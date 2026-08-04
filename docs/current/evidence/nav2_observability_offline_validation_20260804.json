@@ -1,0 +1,64 @@
+{
+  "schema": "go2.nav2_observability_offline_validation.v1",
+  "generatedAt": "2026-08-04T01:08:09+08:00",
+  "result": "passed_offline_only",
+  "scope": {
+    "arm64BuildVerified": false,
+    "productionDeployed": false,
+    "realRobotMotionVerified": false
+  },
+  "environment": {
+    "platform": "macOS",
+    "architecture": "arm64",
+    "python": "3.12.13",
+    "numpy": "2.5.1",
+    "pyyaml": "6.0.2"
+  },
+  "checks": {
+    "pythonCompilation": "passed",
+    "robotInstallerBashSyntax": "passed",
+    "unittestCommand": "/tmp/go2-rosbags.JkDlHt/bin/python -m unittest discover -v",
+    "testsRun": 530,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 13
+  },
+  "implementedGates": {
+    "velocityBoundaries": [
+      "/nav2/raw_cmd_vel",
+      "/nav2/smoothed_cmd_vel",
+      "/patrol_cmd",
+      "/cmd_vel"
+    ],
+    "runtimeTraceHeartbeatHz": 10.0,
+    "runtimeTraceHeartbeatTimeoutS": 0.5,
+    "runtimeTracePersistenceTimeoutS": 2.0,
+    "runtimeTraceRequiredForMotion": true,
+    "sdkStopMoveEventsRequiredForStaticPromotion": true,
+    "performanceTraceRequiredForStaticPromotion": true
+  },
+  "robotReachability": {
+    "address": "192.168.123.18",
+    "icmpPacketsTransmitted": 2,
+    "icmpPacketsReceived": 0,
+    "sshResult": "connection_timeout",
+    "deploymentAttempted": false,
+    "reason": "development host had no direct 192.168.123.0/24 interface; route used the normal LAN gateway"
+  },
+  "inputs": {
+    "src/go2_nav2_runtime/go2_nav2_runtime/runtime_trace_recorder.py": "beefd98ef190bcb8aef707a251cb31259f7db22788433c7dd840b1e3760beae0",
+    "src/go2_nav2_runtime/go2_nav2_runtime/runtime_diagnostics.py": "27dd4eda165b469a1fdeea2a3abe5d04ddeb95c54d7996723858fe9c72f88ee1",
+    "src/go2_nav2_runtime/go2_nav2_runtime/runtime_core.py": "cbfb78a755f7eb8281ab7dd2aba2ebd0e4ea293b03ed0777546c1e1b7da4e920",
+    "src/go2_nav2_runtime/go2_nav2_runtime/patrol_runtime_manager.py": "f219d61c2947bee44dadc39c539be71e1796c06a3fa7538e71a5debf246acd86",
+    "src/go2_nav2_runtime/launch/active_map_patrol.launch.py": "f44f9cbb6803e2f06dec348eb674eb163c0caba24b1416107b78731934a7ad41",
+    "scripts/patrol_performance_monitor.py": "de67b2476bb41a333bb51c36e67432b72855f5ce483ec420829f2c38894811e4",
+    "src/go2_cmd_vel_bridge/src/go2_sdk2_udp_receiver.cpp": "22406a66dd311c24a16dc4326e19339451760281963c459d8fca125ab6e0f141",
+    "src/go2_fastlio_patrol/go2_fastlio_patrol/safety_core.py": "1bcf62be0c4dc602cd14c23682447b0147329b7a582d9dc39a317cc0f8b68e82",
+    "src/go2_fastlio_patrol/go2_fastlio_patrol/unitree_safe_cmd_node.py": "f547478050f364e43899b2aba9bb27556af0e6457c27f9942fa7dedf2d3a17f9",
+    "src/go2_site_ops/go2_site_ops/static_runtime_core.py": "9792c418860dbf282f29fb19ea0bd80d4f778f991f7f6702ae6379edc06051f9",
+    "src/go2_validation_runtime/go2_validation_runtime/static_runtime_commissioning.py": "4af5fcf172568c3a7b500fe696f3c363c2ab7105028fb9b77ff1f452336512ec",
+    "deploy/robot_humble/install_runtime.sh": "4941b40f17cb0413c97ebc65527f99957eb2dc69d19a6130a275f0ccf75b8a00",
+    "deploy/systemd_user/go2_runtime.env.example": "d5b6d9d5f10723268db0a0657b74951a2a08e71a2621850622475f63b0129eab",
+    "docs/current/15_nav2_mppi_production_rollout_20260804.md": "b36492a475ae325835fcdaa4b6d7d473ebe4acf9127c886ab9a84d16d5e74435"
+  }
+}

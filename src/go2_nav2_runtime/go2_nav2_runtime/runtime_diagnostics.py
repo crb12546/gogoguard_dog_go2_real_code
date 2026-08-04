@@ -232,6 +232,12 @@ def diagnose(log_dir: Path):
         if str(record.get("event", "")).endswith("stop")
         and record.get("returnCode") != 0
     ]
+    sdk_move_failures = [
+        record
+        for record in sdk
+        if record.get("event") == "move_failed"
+        and record.get("returnCode") != 0
+    ]
     perf_samples = [
         record
         for record in performance
@@ -350,6 +356,15 @@ def diagnose(log_dir: Path):
                 "code": "SDK_STOPMOVE_FAILED",
                 "count": len(sdk_stop_failures),
                 "action": "停止运动验收，检查 Unitree SDK/DDS/网卡后再恢复。",
+            }
+        )
+    if sdk_move_failures:
+        findings.append(
+            {
+                "severity": "error",
+                "code": "SDK_MOVE_FAILED",
+                "count": len(sdk_move_failures),
+                "action": "停止运动验收，联查Unitree SDK返回码、DDS、网卡与机器人运动状态。",
             }
         )
     if max_cpu is not None and max_cpu >= 90.0:

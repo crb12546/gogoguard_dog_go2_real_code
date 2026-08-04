@@ -290,6 +290,7 @@ int main(int argc, char **argv)
   uint64_t sequence_gaps = 0;
   uint64_t invalid_packets = 0;
   uint64_t watchdog_stops = 0;
+  int receiver_exit_code = 0;
   float last_vx = 0.0f;
   float last_vy = 0.0f;
   float last_vyaw = 0.0f;
@@ -388,6 +389,10 @@ int main(int argc, char **argv)
           "\"returnCode\":" + std::to_string(stop_ret));
         std::cerr << "INVALID_CMD_PACKET_STOP non-finite velocity StopMove ret="
                   << stop_ret << std::endl;
+        if (stop_ret != 0) {
+          receiver_exit_code = 12;
+          g_running = 0;
+        }
         continue;
       }
       if (last_receive_ns > 0) {
@@ -419,7 +424,7 @@ int main(int argc, char **argv)
       }
 
       const uint64_t move_start_ns = steady_now_ns();
-      sport_client.Move(last_vx, last_vy, last_vyaw);
+      const int32_t move_ret = sport_client.Move(last_vx, last_vy, last_vyaw);
       const uint64_t move_done_ns = steady_now_ns();
       move_call_ms.push_back(
         static_cast<double>(move_done_ns - move_start_ns) / 1e6);
@@ -428,9 +433,33 @@ int main(int argc, char **argv)
           static_cast<double>(move_done_ns - pkt.send_steady_ns) / 1e6);
       }
       ++receive_count;
+      if (move_ret != 0) {
+        event_log.Write(
+          "move_failed",
+          "\"returnCode\":" + std::to_string(move_ret) +
+          ",\"sequence\":" + std::to_string(pkt.sequence));
+        std::cerr << "SDK_MOVE_FAILED sequence=" << pkt.sequence
+                  << " ret=" << move_ret << std::endl;
+        receiver_exit_code = 11;
+        g_running = 0;
+      }
     }
     else if (n >= 0) {
       ++invalid_packets;
+      last_vx = 0.0F;
+      last_vy = 0.0F;
+      last_vyaw = 0.0F;
+      const int32_t stop_ret = sport_client.StopMove();
+      event_log.Write(
+        "invalid_packet_stop",
+        "\"returnCode\":" + std::to_string(stop_ret) +
+        ",\"packetBytes\":" + std::to_string(n));
+      std::cerr << "INVALID_PACKET_STOP bytes=" << n
+                << " StopMove ret=" << stop_ret << std::endl;
+      if (stop_ret != 0) {
+        receiver_exit_code = 12;
+        g_running = 0;
+      }
     }
     else if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
       std::cerr << "recv failed errno=" << errno << std::endl;
@@ -458,6 +487,10 @@ int main(int argc, char **argv)
                 << command_watchdog.timeout_ns() / 1e6
                 << " StopMove ret=" << stop_ret
                 << " total=" << watchdog_stops << std::endl;
+      if (stop_ret != 0) {
+        receiver_exit_code = 12;
+        g_running = 0;
+      }
     }
 
     if (receive_ns - report_started_ns >= 1000000000ULL) {
@@ -471,5 +504,6 @@ int main(int argc, char **argv)
     "\"returnCode\":" + std::to_string(shutdown_stop_ret));
   std::cout << "SHUTDOWN_STOP StopMove ret=" << shutdown_stop_ret << std::endl;
   close(sock);
-  return shutdown_stop_ret == 0 ? 0 : 9;
+  if (shutdown_stop_ret != 0) return 9;
+  return receiver_exit_code;
 }

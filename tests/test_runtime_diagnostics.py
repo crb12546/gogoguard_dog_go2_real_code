@@ -147,6 +147,37 @@ class RuntimeDiagnosticsTest(unittest.TestCase):
             {finding["code"] for finding in report["findings"]},
         )
 
+    def test_sdk_move_failure_is_an_error_not_a_missing_motion_mystery(self):
+        self.write_trace(
+            [
+                self.trace(
+                    "recorder",
+                    {
+                        "event": "start",
+                        "binding": {"siteId": "park-a", "mapVersion": "release-1"},
+                    },
+                    1.0,
+                )
+            ]
+        )
+        (self.root / "sdk-events.jsonl").write_text(
+            json.dumps(
+                {
+                    "schema": "go2.sdk_motion_event.v1",
+                    "event": "move_failed",
+                    "returnCode": 5,
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        report = diagnose(self.root)
+        self.assertEqual(report["result"], "error")
+        self.assertIn(
+            "SDK_MOVE_FAILED",
+            {finding["code"] for finding in report["findings"]},
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
